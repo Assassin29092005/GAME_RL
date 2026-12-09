@@ -929,7 +929,7 @@ void AHWHUD::DrawKeeperTracking(AHWOpenWorldGameMode* GM, float TopInset, float 
 
 	TArray<AHWOpenWorldGameMode::FMarker> Markers;
 	GM->GetMarkers(Markers);
-	Markers.RemoveAll([](const AHWOpenWorldGameMode::FMarker& M) { return M.Keeper < 0; });
+	Markers.RemoveAll([](const AHWOpenWorldGameMode::FMarker& M) { return M.Keeper < 0 && !M.bTracked; });
 	Markers.StableSort([](const AHWOpenWorldGameMode::FMarker& A, const AHWOpenWorldGameMode::FMarker& B) { return !A.bTracked && B.bTracked; }); // tracked on top
 	const float Pulse = 0.5f + 0.5f * FMath::Sin(Clock * 5.f);
 	TArray<FBox2D> Taken = Avoid; // + the labels drawn so far (two keepers in one direction must not print over each other)
@@ -1010,19 +1010,19 @@ void AHWHUD::DrawExplore(AHWOpenWorldGameMode* GM)
 	float OH = 0.f;
 	GetTextSize(Objective.IsEmpty() ? FString(TEXT("Ag")) : Objective, OW, OH, Medium, 1.1f * S);
 	const float TrackY = 34.f * S + OH + 4.f * S;
-	TArray<AHWOpenWorldGameMode::FKeeperView> Keepers;
-	GM->GetKeepers(Keepers);
-	const int32 Tracked = GM->GetTrackedKeeper();
-	const AHWOpenWorldGameMode::FKeeperView* K = Keepers.FindByPredicate([Tracked](const AHWOpenWorldGameMode::FKeeperView& V) { return V.Index == Tracked; });
+	TArray<AHWOpenWorldGameMode::FMarker> Markers;
+	GM->GetMarkers(Markers);
+	const AHWOpenWorldGameMode::FMarker* Tracked = Markers.FindByPredicate([](const AHWOpenWorldGameMode::FMarker& M) { return M.bTracked; });
 	FString Line;
 	float LW = 0.f;
 	float LH = 0.f;
-	if (K != nullptr)
+	if (Tracked != nullptr)
 	{
 		FVector From = FVector::ZeroVector;
 		float FromYaw = 0.f;
 		GM->GetPlayerSpot(From, FromYaw);
-		Line = FString::Printf(TEXT("Tracking: %s  %.0f m%s"), *K->Title, FVector::Dist2D(From, K->Location) / 100.0, K->bSealed ? TEXT("  (sealed)") : TEXT(""));
+		Line = FString::Printf(TEXT("Tracking: %s  %.0f m%s"), *Tracked->Label, FVector::Dist2D(From, Tracked->Location) / 100.0,
+			Tracked->bSealed ? TEXT("  (sealed)") : TEXT(""));
 		GetTextSize(Line, LW, LH, Medium, 0.9f * S);
 	}
 
@@ -1058,10 +1058,11 @@ void AHWHUD::DrawExplore(AHWOpenWorldGameMode* GM)
 
 	// A soft backing so the two lines read over a bright slope too.
 	const FString MapHint = FString::Printf(TEXT("[%s]  map"), *KeyName(static_cast<uint8>(EHWBind::Map), bPad));
-	const float HintW = K != nullptr ? TextWidth(MapHint, Small, 1.0f * S) : 0.f;
-	const float BlockW = FMath::Max(OW, K != nullptr ? LW + 16.f * S + HintW : 0.f);
-	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.3f), 30.f * S, 28.f * S, BlockW + 20.f * S, TrackY - 28.f * S + (K != nullptr ? LH + 6.f * S : 0.f));
-	if (K != nullptr)
+	const float HintW = Tracked != nullptr ? TextWidth(MapHint, Small, 1.0f * S) : 0.f;
+	const float BlockW = FMath::Max(OW, Tracked != nullptr ? LW + 16.f * S + HintW : 0.f);
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.3f), 30.f * S, 28.f * S, BlockW + 20.f * S,
+		TrackY - 28.f * S + (Tracked != nullptr ? LH + 6.f * S : 0.f));
+	if (Tracked != nullptr)
 	{
 		ShadowText(Line, 40.f * S, TrackY, Gold, Medium, 0.9f * S);
 		ShadowText(MapHint, 40.f * S + LW + 16.f * S, TrackY + 3.f * S, Dim, Small, 1.0f * S);

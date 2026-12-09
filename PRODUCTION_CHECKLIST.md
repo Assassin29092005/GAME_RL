@@ -13,6 +13,7 @@
   - [x] Verify the repaired locomotion assets and run the first two tollhouse climbs on the Game Animation Sample's Mover pawn.
   - [x] Regenerate 14 corrective poses and confirm the latest launches no longer report the repaired clip or stale Manny poses.
 - [ ] Verify a clean checkout with only documented dependencies. Keep the arena, existing saves, and known-good shipped policy available as regression baselines.
+  - [x] Clone the GitHub campaign commit, validate its LFS objects and policy hash, and generate project files in UE 5.9.
 
 ## 1. Story, art direction, and prototype scope
 
@@ -72,9 +73,11 @@
 - [ ] Add readable animation, footstep and weapon audio, distinct boss cues, hit feedback, camera framing, lighting, signs and consistent environmental colors.
 - [ ] Set an initial Low preset budget of 1080p at 60 fps on the current RTX 4050 laptop. Measure frame time, hitches, VRAM, loading and package size. Treat lower-spec targets as provisional until hardware is selected.
 - [ ] Use conventional LODs, simple collision, instancing, modest texture sizes, limited movable lights and scalable shadows. Keep the Low preset usable without expensive lighting features where possible.
+  - [ ] Audit the assets loaded by path before narrowing the cook lists. The current Win64 cook pulls in showcase character meshes and 8K cliff textures. Confirm the required animations, fixed character meshes, environments and boss materials in the reduced package.
 - [ ] Finish subtitles, input rebinding, camera shake and motion settings, difficulty and parry assist, map readability and controller navigation.
 - [ ] Test a full new-game-to-credits run in both modes. Cover clean install, checkpoint upgrades, all fast travel and horse states, companion navigation, falls, every boss retry, and offline play.
 - [ ] Audit asset rights and credits, stage only required content, run automated tests, and test the Shipping package on a clean Windows PC. If sharing research data, validate the opt-in, disclosure and deletion flow.
+  - [x] Build, cook and stage Win64 Shipping for local QA. Verify the staged policy hash, title screen, both campaign modes, and the opening Adaptive AI duel on the development PC.
 - [ ] Prepare release notes, install instructions, screenshots and a trailer from the actual Shipping build.
   - [x] Publish the website's campaign preview with two development screenshots and identify the current Windows download as the combat prototype.
 

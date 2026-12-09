@@ -169,8 +169,8 @@ void AHWOpenWorldGameMode::StartPlay()
 	// The title camera: over the first bell, looking up the valley toward the final shrine's mountains.
 	if (const FHWSite* First = G.FindSite(TEXT("Bell_AshenGate")))
 	{
-		const FVector From = FVector(First->Pos.X, First->Pos.Y, First->Height) + FVector(-2600.f, -2200.f, 1800.f);
-		const FVector To = FVector(0.f, 0.f, 0.f);
+		const FVector From = OpenWorld->GroundAt(First->Pos - FVector2D(2600.f, 2200.f)) + FVector(0.f, 0.f, 1800.f);
+		const FVector To = OpenWorld->GroundAt(First->Pos + FVector2D(4300.f, 3400.f)) + FVector(0.f, 0.f, 350.f);
 		TitleCamera = World->SpawnActor<ACameraActor>(From, (To - From).Rotation(), P);
 	}
 
@@ -192,6 +192,10 @@ void AHWOpenWorldGameMode::StartPlay()
 
 	bSaveExists = UHWSaveGame::LoadOrNull() != nullptr;
 	Super::StartPlay();
+	if (APlayerController* Controller = PC(); Controller != nullptr && TitleCamera != nullptr && Phase == EHWWorldPhase::Title)
+	{
+		Controller->SetViewTarget(TitleCamera);
+	}
 
 	// ---- command line: skip the title
 	const TCHAR* Cmd = FCommandLine::Get();
@@ -1214,16 +1218,22 @@ void AHWOpenWorldGameMode::TickTour(float DeltaSeconds)
 	}
 }
 
+const AHWBell* AHWOpenWorldGameMode::OpeningBell() const
+{
+	if (!bSpawnAtBell || Save == nullptr || OpenWorld == nullptr || Save->IsShrineCleared(0)) { return nullptr; }
+	const FHWSite* Crossroads = OpenWorld->Gen().FindSite(TEXT("Bell_Crossroads"));
+	if (Crossroads == nullptr || !Bells.IsValidIndex(Crossroads->Index)) { return nullptr; }
+	return (!Save->IsBellLit(Crossroads->Index) || (Tavi != nullptr && !Save->bMetTavi)) ? Bells[Crossroads->Index].Get() : nullptr;
+}
+
 FString AHWOpenWorldGameMode::ObjectiveText() const
 {
 	if (Save == nullptr) { return FString(); }
 	if (Save->bFinished) { return TEXT("The lower ward is safe"); }
 	if (HasCrownControls()) { return Save->DiversionBrakes ? TEXT("Release the remaining diversion brake") : TEXT("Release both diversion brakes at Crown Lock"); }
-	const FHWSite* Crossroads = OpenWorld != nullptr ? OpenWorld->Gen().FindSite(TEXT("Bell_Crossroads")) : nullptr;
-	if (bSpawnAtBell && !Save->IsShrineCleared(0) && Crossroads != nullptr)
+	if (OpeningBell() != nullptr)
 	{
-		if (Tavi != nullptr && !Save->bMetTavi) { return TEXT("Meet Tavi at the Crossroads"); }
-		if (!Save->IsBellLit(Crossroads->Index)) { return TEXT("Ring the Crossroads Bell"); }
+		return Tavi != nullptr && !Save->bMetTavi ? TEXT("Meet Tavi at the Crossroads") : TEXT("Ring the Crossroads Bell");
 	}
 	if (const int32 Next = NextShrine(); Shrines.IsValidIndex(Next))
 	{
@@ -1249,6 +1259,7 @@ void AHWOpenWorldGameMode::GetMarkers(TArray<FMarker>& Out) const
 			M.Label = Index == 0 ? TEXT("BRAKE I") : TEXT("BRAKE II");
 			M.Color = FLinearColor(1.f, 0.7f, 0.25f);
 			M.bPrimary = true;
+			M.bTracked = Index == 0 || (Save->DiversionBrakes & 1);
 			Out.Add(M);
 		}
 	}
@@ -1261,10 +1272,12 @@ void AHWOpenWorldGameMode::GetMarkers(TArray<FMarker>& Out) const
 		M.Label = S->Spec.Title;
 		M.Color = KeeperColor(false, S->bSealed);
 		M.bPrimary = !S->bSealed;
+		M.bSealed = S->bSealed;
 		M.Keeper = S->ShrineIndex;
 		M.bTracked = S->ShrineIndex == Tracked;
 		Out.Add(M);
 	}
+	const AHWBell* TrackedBell = Tracked == INDEX_NONE ? OpeningBell() : nullptr;
 	for (const AHWBell* B : Bells)
 	{
 		if (B == nullptr) { continue; }
@@ -1272,6 +1285,8 @@ void AHWOpenWorldGameMode::GetMarkers(TArray<FMarker>& Out) const
 		M.Location = B->GetActorLocation() + FVector(0.f, 0.f, 600.f);
 		M.Label = B->Title;
 		M.Color = (Save != nullptr && Save->IsBellLit(B->BellIndex)) ? FLinearColor(1.f, 0.7f, 0.25f) : FLinearColor(0.55f, 0.5f, 0.45f);
+		M.bTracked = B == TrackedBell;
+		if (M.bTracked) { M.Color = FLinearColor(1.f, 0.7f, 0.25f); }
 		Out.Add(M);
 	}
 }
@@ -1329,6 +1344,7 @@ bool AHWOpenWorldGameMode::GetPlayerSpot(FVector& OutLocation, float& OutYaw) co
 
 int32 AHWOpenWorldGameMode::GetTrackedKeeper() const
 {
+	if (PickedKeeper == INDEX_NONE && OpeningBell() != nullptr) { return INDEX_NONE; }
 	TArray<HWMap::FKeeperPin> Pins;
 	Pins.SetNum(Shrines.Num());
 	for (int32 I = 0; I < Shrines.Num(); ++I)

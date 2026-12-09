@@ -93,6 +93,7 @@ public:
 		FString Label;
 		FLinearColor Color;
 		bool bPrimary = false;
+		bool bSealed = false;
 		int32 Keeper = -1;        // the shrine index for a keeper, -1 for a bell
 		bool bTracked = false;    // the tracked keeper (GetTrackedKeeper)
 	};
@@ -159,6 +160,7 @@ private:
 	FVector CrownBrakeLocation(int32 Index) const;
 	int32 NearbyCrownBrake(const FVector& At) const;
 	bool HasCrownControls() const;
+	const AHWBell* OpeningBell() const;
 	void RefreshCrownControls();
 	void OnEncounterEnded(bool bPlayerWon);
 	void RefreshSites();
