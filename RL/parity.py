@@ -35,7 +35,19 @@ import numpy as np
 import hwcore
 
 ROOT = Path(__file__).resolve().parent.parent
-UE_EXE = Path(os.environ.get("HW_UE", r"D:\Shadow\Epic Games\UE_5.8")) / "Engine" / "Binaries" / "Win64" / "UnrealEditor.exe"
+
+
+def unreal_editor() -> Path:
+	subpath = Path("Engine/Binaries/Win64/UnrealEditor.exe")
+	override = os.environ.get("HW_UE")
+	if override:
+		return Path(override) / subpath
+	per_user = Path.home() / "Epic Games" / "UE_5.9" / subpath
+	system = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Epic Games" / "UE_5.9" / subpath
+	return per_user if per_user.is_file() else system
+
+
+UE_EXE = unreal_editor()
 UPROJECT = ROOT / "HellwalkerRL.uproject"
 SHIPPED = ROOT / "Content" / "HellwalkerRL" / "RL" / "hellwalker_rl.hwrl"
 REPORTS = ROOT / "RL" / "reports"

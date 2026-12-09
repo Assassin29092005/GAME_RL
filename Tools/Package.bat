@@ -9,7 +9,8 @@ rem -prereqs stages the Visual C++ runtime installer (Engine\Extras\Redist): Hel
 rem runtime, which otherwise cannot start the game. The old Build\Packaged\Windows is removed first: -archive copies over
 rem it, so a Development exe, PDBs and a test run's Saved folder would end up in the release (Tools\MakeRelease.bat).
 setlocal
-set UE=D:\Shadow\Epic Games\UE_5.8
+call "%~dp0FindUnreal.bat" || exit /b 1
+set "UE=%HW_UE%"
 set CONFIG=%~1
 if "%CONFIG%"=="" set CONFIG=Shipping
 if exist "%~dp0..\Build\Packaged\Windows" rmdir /s /q "%~dp0..\Build\Packaged\Windows"

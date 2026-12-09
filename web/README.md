@@ -1,4 +1,4 @@
-# The HellwalkerRL website
+# The DittoAI website
 
 The website where people download the game and see what it collected about them: their skills (parry success, win
 rate, accuracy, dodges, damage) and what the RL keeper learned about them (the keeper's notebook). There is no login of

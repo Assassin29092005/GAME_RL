@@ -6,7 +6,7 @@
 #   * the training environment benchmark (determinism across thread counts, masks never allow an illegal move, rollover)
 #   * PyTorch <-> C++ <-> ONNX parity of the keeper's network (the game runs the C++ forward pass)
 #   * the trainer's self-tests (GAE by hand, rollout/sequence ratio = 1, the vector env)
-# The Unreal build (Tools\Build.bat) and the automation tests (Tools\Test.bat) need the 5.8 engine and the Fab packs:
+# The Unreal build (Tools\Build.bat) and the automation tests (Tools\Test.bat) need the 5.9 engine and the Fab packs:
 # they stay local. Tools\CI.bat runs the steps below on a dev machine.
 
 name: CI

@@ -9,5 +9,6 @@ set SKILL=%2
 if "%SKILL%"=="" set SKILL=0.8
 set TIER=%3
 if "%TIER%"=="" set TIER=Hellwalker
-set UE=D:\Shadow\Epic Games\UE_5.8
+call "%~dp0FindUnreal.bat" || exit /b 1
+set "UE=%HW_UE%"
 start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0..\HellwalkerRL.uproject" /Game/HellwalkerRL/Maps/L_Arena -game -windowed -ResX=1600 -ResY=900 -HWAutoStart -HWTier=%TIER% -HWAutoplay=%KIND% -HWAutoplaySkill=%SKILL% -HWEncounters=5 -HWDebug

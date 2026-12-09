@@ -6,5 +6,6 @@ rem   Play.bat -HWDebug                     A2 overlay + hit volumes (F3 toggles
 rem   Play.bat -HWBoss=Wukong               the Warden as Paragon Wukong (default: Sevarog)
 rem   Play.bat -HWGreybox                   the greybox fighters even when the Fab packs are present
 setlocal
-set UE=D:\Shadow\Epic Games\UE_5.8
+call "%~dp0FindUnreal.bat" || exit /b 1
+set "UE=%HW_UE%"
 start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0..\HellwalkerRL.uproject" -game -windowed -ResX=1600 -ResY=900 %*

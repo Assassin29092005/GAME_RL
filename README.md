@@ -1,6 +1,6 @@
-# HellwalkerRL — a boss that learns you, trained with reinforcement learning
+# DittoAI — a boss that learns you, trained with reinforcement learning
 
-An Unreal Engine 5.8 **C++** action game in the spirit of *Phantom Blade Zero*'s Hellwalker mode. The keepers of
+An Unreal Engine 5.9 **C++** action game in the spirit of *Phantom Blade Zero*'s Hellwalker mode. The keepers of
 the valley's shrines watch how you fight and punish your habits — and in this project the adaptive keeper is a
 **neural network trained from scratch with reinforcement learning** ([RL.md](RL.md)), not a hand-written
 counting brain. It "learns you" inside its memory during a session, the way a human opponent would: it starts
@@ -19,6 +19,8 @@ duel, the moves and frame data, the controls, the Fab-pack look — except **who
 The old tally brain is not in the game; it lives only in the evaluation tools (`Sim/Classic`) as the benchmark
 the RL keeper is measured against. Design: [RL.md](RL.md) (the plan), [RL/DESIGN.md](RL/DESIGN.md) (the
 engineering contract), [PLAN.md](PLAN.md) (the combat spec). Theme research: [Phantom Blade Zero Hellwalker Mode.md](Phantom%20Blade%20Zero%20Hellwalker%20Mode.md).
+
+See [the project review](PROJECT_REVIEW.md) for the game architecture, shipped training settings, and prioritized fixes.
 
 ## Play
 
@@ -519,8 +521,8 @@ Content/HellwalkerRL/          the maps and generated materials (written by Tool
 | RL-5 | inference + the RL brain in Unreal | **done** — `FRLBrain` plays the Adaptive AI mode (fallback: the script when the model file is missing); three keepers, four difficulties, the insight arc, the parry assist, the notebook, menus, sound, the valley map with keeper tracking; the Unreal-vs-simulator gap measured (above); anonymous research telemetry + the website; the Shipping .exe |
 | RL-6 | human playtest (B4) | **yours** — the website collects it: every player's fights, what the keeper learned, and the survey; `Tools\Arena.bat -HWBlind` labels the tiers Variant A / B |
 
-Tests: `Tools\Thesis.bat` (36 core tests: combat incl. the parry window and the post-parry pause, the script, the RL
-keeper incl. skill, learning players, the notebook and the Easy breather, the classic benchmark), `Tools\Test.bat` (68
+Tests: `Tools\Thesis.bat` (37 core tests: combat incl. the parry window and the post-parry pause, the script, the RL
+keeper incl. skill, learning players, the notebook and the Easy breather, the classic benchmark), `Tools\Test.bat` (69
 Unreal automation tests: core and RL wrappers, the shipped model, menus and settings, the two modes, keepers, difficulty and
 insight, the parry assist against a real duel, the music's tension, world generation, the valley map and keeper tracking,
 the research telemetry, animation casts), `Tools\Thesis.bat --arc` (the insight arc),

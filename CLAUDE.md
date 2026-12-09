@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-HellwalkerRL is an Unreal Engine 5.8 **C++** project (the owner wants C++, not Blueprint logic): a boss — "the keeper" —
+DittoAI is an Unreal Engine 5.9 **C++** project (the owner wants C++, not Blueprint logic): a boss — "the keeper" —
 that reads the player's habits and counters them, themed on Phantom Blade Zero's Hellwalker mode, whose adaptive brain
 is a **reinforcement-learning policy trained from scratch** (meta-RL, RL.md). It also has a research website that
 collects anonymous player data for a paper. It is a new project that used the Hellwalker project
@@ -13,12 +13,12 @@ Read before changing things: `RL.md` (the RL plan and milestones), `RL/DESIGN.md
 masks, tokens, rewards, network format, trainer; §11-13 record the review fixes and model history), `PLAN.md` (the combat
 spec; frame data §6), `web/CONTRACT.md` (the telemetry data contract), `README.md` (results, status, deviations).
 
-## Commands (Windows; engine at `D:\Shadow\Epic Games\UE_5.8`)
+## Windows commands
 
 | | |
 |---|---|
 | `Tools\Build.bat` | build `HellwalkerRLEditor` Win64 Development. **Close this project's editor/game first** (Live Coding / a running game locks the DLL). Args pass to UBT: `-NoHotReloadFromIDE` builds while another project's editor on the same engine (the reference project) has Live Coding on |
-| `Tools\Test.bat` | every automation test, headless (`Project.HellwalkerRL`); prints `Test Completed` lines to `Saved/Logs/HellwalkerRL.log`, exit 0 = all passed |
+| `Tools\Test.bat` | every automation test, headless (`Project.HellwalkerRL`); prints `Test Completed` lines from `Saved/Logs/DittoAI-Automation.log`, exit 0 = all passed |
 | `Tools\Thesis.bat` | B0: builds `Sim\out\ThesisSim.exe` (plain MSVC, no Unreal), runs `--tests` (all core tests), then the B0 sweep with the shipped RL keeper (or, without one, the classic reference brain). Args pass through (`--brain classic`, `--sessions 64`, `--identity 0\|1\|2`, `--skill`, `--script 1`, `--keeper-damage`). Judge a model at 64 sessions per identity: at 16 the Warden's net-exchange cell vs RhythmParrier is at the 5% line (noise). `Thesis.bat --arc [--arc-lo --arc-hi --keeper-damage --arc-skills --arc-tune k=v,...]` runs the Adaptive AI insight arc instead (6-fight sessions vs one-trick / switching / near-random players; how `FRLInsight` was calibrated, `RL/DESIGN.md` §14) |
 | `Tools\RLBuild.bat` | builds `RL\native\out\hwrl.dll` (training env + C++ forward pass for Python, ctypes) and ThesisSim |
 | `Tools\RLTrain.bat --stage rl1\|rl2\|rl3 --run <name>` | train (`RL\train.py`; GPU PyTorch in `RL\.venv`). `--league` adds the RL-4 exploiter rounds; `--resume <ckpt>` restores every setting (use a new `--run` so it writes its own checkpoint folder) |
@@ -35,7 +35,7 @@ spec; frame data §6), `web/CONTRACT.md` (the telemetry data contract), `README.
 Python: always `RL\.venv\Scripts\python.exe` (torch 2.11 + CUDA 12.8, numpy 2, onnx, onnxruntime, tensorboard). **The C:
 drive is nearly full**: set `TMP`/`TEMP` to `D:\Shadow\GAME_NEW_RL\RL\.pip-tmp`, never write large files to C:.
 
-Single UE test: `"D:\Shadow\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" HellwalkerRL.uproject -ExecCmds="Automation RunTests Project.HellwalkerRL.RLModel;Quit" -unattended -nullrhi -nosplash -nosound -nopause`
+Single UE test (set `HW_UE` to your engine folder in Command Prompt): `"%HW_UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" HellwalkerRL.uproject -ExecCmds="Automation RunTests Project.HellwalkerRL.RLModel;Quit" -unattended -nullrhi -nosplash -nosound -nopause`
 (groups: `.Core.*`, `.RL.*`, `.RLModel`, `.Menu.*`, `.Settings.*`, `.Keepers.*`, `.Assist.*`, `.Map.*`, `.Telemetry.*`, `.World.*`,
 `.Anim.*`, `.RngParity`, `.ConfigRoundTrip`). The engine-free core tests are wrapped there too (e.g.
 `Project.HellwalkerRL.Core.A3.ParryWindow`, `Project.HellwalkerRL.RL.RL.Breather`) — the way to run one alone;

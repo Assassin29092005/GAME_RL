@@ -1,8 +1,8 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.8",
+	"EngineAssociation": "5.9",
 	"Category": "",
-	"Description": "HellwalkerRL — a boss trained with reinforcement learning that learns you, adapts, and counterattacks.",
+	"Description": "DittoAI — a boss trained with reinforcement learning that learns you, adapts, and counterattacks.",
 	"Modules": [
 		{
 			"Name": "HellwalkerRL",

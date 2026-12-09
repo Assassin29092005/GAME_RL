@@ -1,4 +1,4 @@
-// HELLWALKER site - #/p/<uid> (anyone's public numbers) and #/me (the linked browser: + nickname, survey, reset).
+// DittoAI site - #/p/<uid> (anyone's public numbers) and #/me (the linked browser: + nickname, survey, reset).
 // Laid out as the keeper's dossier on the walker: the header (rank, facts), the keeper's note (its habit sentence),
 // vital signs, how well it knew you (insight per Adaptive AI duel, v2 fights), the record against each keeper, the
 // notebook, and the engagement log (filterable by walk).
@@ -534,7 +534,7 @@ function notLinked(message) {
 			<div class="cols">
 				<section class="block span-7 reveal" aria-labelledby="ln-h"><header class="block-head"><h2 class="block-title" id="ln-h">Link this browser</h2><span class="block-tag">§ 01 · From the game</span></header>
 					<ol class="steps">
-						<li><span>Start <b>HELLWALKER</b> and fight at least one duel.</span></li>
+						<li><span>Start <b>DittoAI</b> and fight at least one duel.</span></li>
 						<li><span>Press <b>Esc</b> (or Start) and choose <b>Open my stats page</b>.</span></li>
 						<li><span>Your browser opens this page, linked: your numbers, how well the keeper knew you, its notebook, the survey and the reset.</span></li>
 					</ol>

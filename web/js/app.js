@@ -56,7 +56,7 @@ function setScene(page, file) {
 	document.body.dataset.page = page;
 	document.body.classList.toggle("has-silhouette", SILHOUETTE.has(page));
 	const f = $(".file-no");
-	if (f) f.textContent = file || "Hellwalker · the keeper's files";
+	if (f) f.textContent = file || "DittoAI · the keeper's files";
 }
 
 const ROUTES = [
@@ -118,7 +118,7 @@ async function render({ keepScroll = false } = {}) {
 	setNav(route ? route.nav : null);
 	const scrollY = window.scrollY;
 	if (!route) {
-		document.title = "Lost in the valley · Hellwalker";
+		document.title = "Lost in the valley · DittoAI";
 		setScene("lost", "File HW-404 · no such path");
 		main.innerHTML = h`<div class="wrap page"><div class="lost">
 			<p class="kicker ember">§ 404 · No record</p>
@@ -144,7 +144,7 @@ async function render({ keepScroll = false } = {}) {
 	try {
 		const out = await route.page.view(ctx);
 		if (my !== seq) return;
-		document.title = out.title ? `${out.title} · Hellwalker` : "Hellwalker: a boss that learns you";
+		document.title = out.title ? `${out.title} · DittoAI` : "DittoAI: a boss that learns you";
 		setScene(route.nav || "profile", out.file);
 		main.innerHTML = out.html.__raw;
 		hydrate(main);

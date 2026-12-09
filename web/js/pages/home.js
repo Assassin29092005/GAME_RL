@@ -1,4 +1,4 @@
-// HELLWALKER site - #/ : the hero, the READ banner, the live numbers, the two walks, the three keepers, how it learns.
+// DittoAI site - #/ : the hero, the READ banner, the live numbers, the two walks, the three keepers, how it learns.
 
 import { h, raw, EMBLEMS, countUp, pct, int, bar } from "../ui.js";
 import { KEEPERS, worldStats } from "../model.js";
@@ -42,7 +42,7 @@ export async function view({ backend, config, onLeave }) {
 		<div class="hero-shade" aria-hidden="true"></div>
 		<div class="hero-in">
 			<p class="hero-kicker">Reinforcement-learning boss combat</p>
-			<h1 class="hero-title" id="hero-title">HELLWALKER</h1>
+			<h1 class="hero-title" id="hero-title">DittoAI</h1>
 			<p class="hero-tag"><span class="dash">—</span> a boss that learns you <span class="dash">—</span></p>
 			<p class="hero-sub">It watches how you fight. It learns your habits. Then it throws the counter.</p>
 			<div class="btn-row">${dl}<a class="btn ghost" href="#/me">What did it learn about me?</a></div>

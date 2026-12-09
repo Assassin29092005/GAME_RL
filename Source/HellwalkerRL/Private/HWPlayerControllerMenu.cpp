@@ -105,7 +105,7 @@ void AHWPlayerController::BuildMenuPage(EHWMenuPage Page, EHWSettingsTab Tab, in
 	{
 	case EHWMenuPage::Title:
 	{
-		OutInfo.Title = TEXT("HELLWALKER");
+		OutInfo.Title = TEXT("DittoAI");
 		const bool bSave = GM != nullptr && GM->HasSavedGame();
 		if (bSave)
 		{

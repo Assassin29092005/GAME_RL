@@ -695,7 +695,7 @@ void AHWHUD::DrawStartScreen(UHWDuelSubsystem* Duel)
 	const float S = UI;
 	const float CX = Canvas->ClipX * 0.5f;
 	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
-	Text(TEXT("HELLWALKER"), CX, Canvas->ClipY * 0.2f, Crimson, GEngine->GetLargeFont(), 3.2f * S, true);
+	Text(TEXT("DittoAI"), CX, Canvas->ClipY * 0.2f, Crimson, GEngine->GetLargeFont(), 3.2f * S, true);
 	Text(FString::Printf(TEXT("%s reads you.  It adapts.  It counterattacks."), *Duel->BossTitle), CX, Canvas->ClipY * 0.2f + 110.f * S, Ink, GEngine->GetMediumFont(), 1.3f * S, true);
 
 	const UHWSessionSubsystem* Session = Duel->GetSession();
@@ -833,7 +833,7 @@ void AHWHUD::DrawTitle(AHWOpenWorldGameMode* GM)
 	const float CX = Canvas->ClipX * 0.5f;
 	const float LogoY = FMath::Max(36.f, Canvas->ClipY / S * 0.12f) * S;
 	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.35f), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
-	Text(TEXT("HELLWALKER"), CX, LogoY, Crimson, GEngine->GetLargeFont(), 3.4f * S, true);
+	Text(TEXT("DittoAI"), CX, LogoY, Crimson, GEngine->GetLargeFont(), 3.4f * S, true);
 	Text(TEXT("An ash valley.  Three seals.  In Adaptive AI every keeper reads you  -  and they all read the same you."), CX, LogoY + 112.f * S,
 		Ink, GEngine->GetMediumFont(), 1.25f * S, true);
 }

@@ -1,4 +1,4 @@
-// HELLWALKER site - #/research : what is collected, why, how the reset works, who to contact.
+// DittoAI site - #/research : what is collected, why, how the reset works, who to contact.
 
 import { h } from "../ui.js";
 
@@ -18,7 +18,7 @@ export async function view({ config }) {
 					<div>Identity<b>Anonymous</b></div>
 				</div>
 				<h1 class="subject-name">What the keeper <em>keeps</em></h1>
-				<p class="dossier-lede">HELLWALKER is part of a research project on a boss driven by reinforcement learning: how players fare against it, and how they feel about it.</p>
+				<p class="dossier-lede">DittoAI is part of a research project on a boss driven by reinforcement learning: how players fare against it, and how they feel about it.</p>
 			</div>
 			<div class="threat-block"><span class="stamp verdigris">Disclosure</span></div>
 		</header>
