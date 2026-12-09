@@ -47,6 +47,9 @@ namespace HWBuild
 	/** A one-shot effect that samples a skeletal mesh (teleport-ins, bursts): attached to it, coloured. */
 	void MeshEffect(const TCHAR* SystemPath, USkeletalMeshComponent* Mesh, const FLinearColor& Color);
 
+	/** Attach Maren's fixed outfit to a Manny pose driver when the character pack is available. */
+	USkeletalMeshComponent* AttachMarenSkin(USkeletalMeshComponent* Driver);
+
 	/** Load a static mesh by object path if its package exists (Fab packs are optional). */
 	UStaticMesh* OptionalMesh(const TCHAR* Path);
 	/**

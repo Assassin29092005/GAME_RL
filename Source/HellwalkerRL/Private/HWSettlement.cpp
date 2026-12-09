@@ -11,6 +11,7 @@
 
 #include "HellwalkerRL.h"
 #include "HWBuild.h"
+#include "HWSites.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -148,4 +149,88 @@ void AHWOpenWorld::BuildSettlement()
 		Place(Rock, FVector(P.X, P.Y, G.Height(P.X, P.Y) - 150.0), static_cast<float>(G.Hash01(K, 6, 732) * 360.0), 1.f, true);
 	}
 	UE_LOG(LogHellwalkerRL, Display, TEXT("The Crossroads: %d houses around the bell."), NumHouses);
+}
+
+void AHWOpenWorld::BuildDistrict(const AHWShrine& Shrine)
+{
+	static const struct
+	{
+		const TCHAR* Id;
+		const TCHAR* Title;
+		const TCHAR* Text;
+		FLinearColor Trim;
+	} Records[] = {
+		{ TEXT("PumpLedger"), TEXT("PUMP KEEPER'S LEDGER"), TEXT("Four households still below. Keep the north stair lit until the last boat returns."), {0.55f, 0.16f, 0.07f} },
+		{ TEXT("ArchiveReceipt"), TEXT("ARCHIVE RECEIPT"), TEXT("Two warnings received. Only the upper ward's copy carries a signature."), {0.12f, 0.43f, 0.37f} },
+		{ TEXT("LockSurvey"), TEXT("LOCK SURVEY"), TEXT("The council stores are empty on flood nights. The diversion route was always there."), {0.62f, 0.4f, 0.11f} }
+	};
+	if (Shrine.ShrineIndex < 0 || Shrine.ShrineIndex >= UE_ARRAY_COUNT(Records)) { return; }
+	const auto& Record = Records[Shrine.ShrineIndex];
+	const FVector Road = -Shrine.Inward();
+	const FVector Side = FVector::CrossProduct(FVector::UpVector, Road);
+	const FRotator Facing = Road.Rotation();
+	const FLinearColor Masonry(0.41f, 0.30f, 0.21f);
+	const FLinearColor Slate(0.17f, 0.21f, 0.22f);
+	const FLinearColor Timber(0.28f, 0.15f, 0.08f);
+	UStaticMesh* House[] = { KitMesh(TEXT("Houses/SM_house_01")), KitMesh(TEXT("Houses/SM_house_14")), KitMesh(TEXT("Houses/SM_house_19")) };
+	UStaticMesh* Crates = KitMesh(TEXT("Crates/SM_crates_group_"));
+	UStaticMesh* Awning = KitMesh(TEXT("Fabric/SM_fabric_cover_02"));
+
+	// The street is clear through the middle. Doors face the street and both roofs have a climbable service side.
+	for (const int32 Bank : { -1, 1 })
+	{
+		const FVector Site = Shrine.ExitPoint() + Road * 1850.f + Side * (Bank * 1250.f);
+		const FVector Ground = GroundAt(FVector2D(Site.X, Site.Y));
+		const FVector Door = Ground - Side * (Bank * 310.f);
+		const auto Beam = [&](double Along, double Across, double Height, double SX, double SY, double SZ, const FLinearColor& Tint)
+		{
+			return HWBuild::Part(this, Root, HWBuild::Cube(), Ground + Road * Along + Side * Across + FVector(0.f, 0.f, Height),
+				FVector(SX, SY, SZ), Facing, Tint, true);
+		};
+
+		Beam(0, 0, -10, 8.6, 6.8, 0.5, Masonry);
+		Beam(-430, 0, 126, .25, 6.8, 2.72, Masonry);
+		Beam(430, 0, 126, .25, 6.8, 2.72, Masonry);
+		Beam(0, Bank * 330, 126, 8.6, .24, 2.72, Masonry);
+		Beam(-285, -Bank * 330, 126, 2.9, .24, 2.72, Masonry);
+		Beam(285, -Bank * 330, 126, 2.9, .24, 2.72, Masonry);
+		Beam(0, -Bank * 330, 251, 2.75, .30, .22, Record.Trim);
+		Beam(0, 0, 273, 9.1, 7.4, .26, Slate);
+		Beam(0, Bank * 510, 38, 2.5, 1.55, 1.04, Timber);
+		Beam(0, Bank * 414, 81, 2.5, 1.6, 1.92, Masonry);
+		Beam(-160, Bank * 155, 51, 1.55, 1.1, 1.0, Timber);
+		// A low, wide doorstep covers the transition onto the terrain.
+		HWBuild::Part(this, Root, HWBuild::Cube(), Door + FVector(0.f, 0.f, -28.f),
+			FVector(2.8f, 1.9f, 0.8f), Facing, Masonry, true);
+		HWBuild::Fitted(this, Root, Awning, Door - Side * (Bank * 85.f) + FVector(0.f, 0.f, 229.f),
+			Facing.Yaw, FVector(310.f, 130.f, 0.f), false);
+		HWBuild::Fitted(this, Root, Crates, Door + Road * 250.f - Side * (Bank * 135.f), Facing.Yaw,
+			FVector(0.f, 0.f, 107.f), true);
+		if (Bank == -1)
+		{
+			Beam(-160, Bank * 155, 105, .64, .5, .11, FLinearColor(0.85f, 0.63f, 0.36f));
+			DistrictRecords.Add({FName(Record.Id), Ground - Road * 30.f + Side * (Bank * 90.f),
+				FString(Record.Title), FString(Record.Text), Shrine.ShrineIndex});
+		}
+	}
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(House); ++Index)
+	{
+		const FVector Site = Shrine.ExitPoint() + Road * (2910.f + Index * 1180.f)
+			+ Side * ((Index == 1 ? -1.f : 1.f) * 1320.f);
+		const FVector Ground = GroundAt(FVector2D(Site.X, Site.Y));
+		if (Generator->PathDistance(Ground.X, Ground.Y) > 890.f)
+		{
+			HWBuild::Fitted(this, Root, House[Index], Ground - FVector(0.f, 0.f, 35.f),
+				Facing.Yaw + (Index == 1 ? 0.f : 180.f), FVector(680.f, 650.f, 0.f), true);
+		}
+	}
+}
+
+const AHWOpenWorld::FDistrictRecord* AHWOpenWorld::NearbyDistrictRecord(const FVector& At) const
+{
+	return DistrictRecords.FindByPredicate([&At](const FDistrictRecord& Record)
+	{
+		return FVector::DistSquared2D(At, Record.Location) < FMath::Square(185.0)
+			&& FMath::Abs(At.Z - Record.Location.Z) < 180.f;
+	});
 }

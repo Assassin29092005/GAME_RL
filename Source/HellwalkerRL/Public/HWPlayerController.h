@@ -91,6 +91,7 @@ public:
 	/** The last button pressed was a gamepad's: the HUD shows gamepad hints. */
 	bool IsGamepadActive() const { return bGamepadLast; }
 	UHWSettingsSubsystem* GetSettings() const;
+	UInputAction* GetMoveAction() const { return IA_Move; }
 
 	// ---- the valley map (open world, exploring) -----------------------------------------------------------
 	/** Pause and open the map, centred on the player, the tracked keeper selected. False when it cannot open now. */
@@ -105,6 +106,8 @@ public:
 	/** The map page's item for a keeper ("Track_1"), and back (-1: not a map item). */
 	static FName TrackId(int32 Keeper);
 	static int32 ParseTrackId(FName Id);
+	static FName BellTravelId(int32 BellIndex);
+	static int32 ParseBellTravelId(FName Id);
 
 private:
 	/** The actions (once) and the contexts (again whenever the bindings change). */
@@ -206,6 +209,7 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> IA_Pause;
 	UPROPERTY() TObjectPtr<UInputAction> IA_Notebook;
 	UPROPERTY() TObjectPtr<UInputMappingContext> ExploreContext;
+	UPROPERTY() TObjectPtr<UInputMappingContext> RideContext;
 	UPROPERTY() TObjectPtr<UInputAction> IA_Interact;
 	UPROPERTY() TObjectPtr<UInputAction> IA_Map;
 	UPROPERTY() TObjectPtr<UInputAction> IA_Choice1;

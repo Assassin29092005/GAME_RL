@@ -19,8 +19,8 @@
 //   -HWNoSave (never write the save slot), -HWAutoplay=<bot> [-HWAutoplaySkill=] (the bot fights the duels),
 //   -HWTour (the explorer walks the paths site to site, jumping at the ruins — demos and traversal checks).
 //
-// BUILD PHASE: new games and respawns put you just outside the gate of the next keeper you have not beaten
-// (fast iteration on the duels). -HWSpawnAtBell restores the real rule: the first bell, then your last bell.
+// The campaign starts at the Ashen Gate and respawns at the last activated checkpoint.
+// -HWStartAtShrine keeps the direct-to-duel route for iteration.
 
 #pragma once
 
@@ -32,6 +32,8 @@
 
 class AHWOpenWorld;
 class AHWBell;
+class ASkeletalMeshActor;
+class AHWBracken;
 class AHWShrine;
 class AHWPlayerCharacter;
 class AHWBossCharacter;
@@ -66,14 +68,16 @@ public:
 	void NewGame(EHWPlayMode Mode);
 	bool ContinueGame();
 	void Interact();
-	void BeginDuel(int32 ShrineIndex);
+	void BeginDuel(int32 ShrineIndex, bool bSkipSeal = false);
 	void TeleportExplorer(FName SiteId);
+	bool TravelToBell(int32 BellIndex);
 
 	// ---- views for the HUD ------------------------------------------------------------------------------
 	EHWWorldPhase GetPhase() const { return Phase; }
 	float GetPhaseSeconds() const { return PhaseSeconds; }
 	const UHWSaveGame* GetSave() const { return Save; }
 	bool HasSavedGame() const { return bSaveExists; }
+	bool HasSaveWriteError() const { return bSaveWriteError; }
 	const AHWOpenWorld* GetOpenWorld() const { return OpenWorld; }
 	const FString& GetPrompt() const { return Prompt; }
 	/** Big fading text (a place's name, a result). */
@@ -108,6 +112,7 @@ public:
 	void GetKeepers(TArray<FKeeperView>& Out) const;
 	struct FBellView
 	{
+		int32 Index = INDEX_NONE;
 		FString Title;
 		FVector Location = FVector::ZeroVector;
 		bool bLit = false;
@@ -132,15 +137,29 @@ public:
 
 private:
 	APawn* SpawnExplorer(const FVector& Where, float Yaw);
+	void SpawnCrossroadsCompanion(const AHWBell& Bell);
+	bool CanTalkToTavi(const FVector& PlayerAt) const;
+	void PlaceTaviNear(const APawn& Pawn);
+	void TickTavi(const APawn& Pawn, float DeltaSeconds);
+	void SetTaviWalking(bool bWalking);
+	void PlaceBrackenNear(const APawn& Pawn);
+	bool CanMountBracken(const FVector& At) const;
+	void DismountBracken();
 	/** The explorer wears Soul: the combat Manny, retargeted live from the sample's motion-matched mannequin. */
 	void DressExplorerAsSoul(APawn* Pawn);
-	/** Where you (re)appear: outside the next keeper's gate in the build phase, else at your bell. */
+	/** Spawn at the checkpoint, or outside the next keeper's gate when the development shortcut is enabled. */
 	void SpawnAtStart(const FString& Subtitle);
 	/** The next shrine to face: uncleared and unsealed (-1 when none). */
 	int32 NextShrine() const;
-	bool bSpawnAtBell = false;
+	bool bSpawnAtBell = true;
 	void RetireExplorer();
 	void FinishDuel();
+	void FinishCampaign();
+	void EnterEpilogue();
+	FVector CrownBrakeLocation(int32 Index) const;
+	int32 NearbyCrownBrake(const FVector& At) const;
+	bool HasCrownControls() const;
+	void RefreshCrownControls();
 	void OnEncounterEnded(bool bPlayerWon);
 	void RefreshSites();
 	void WriteSave();
@@ -156,6 +175,15 @@ private:
 	UPROPERTY() TObjectPtr<AHWPlayerCharacter> Soul;
 	UPROPERTY() TObjectPtr<AHWBossCharacter> Boss;
 	UPROPERTY() TObjectPtr<ACameraActor> TitleCamera;
+	UPROPERTY() TObjectPtr<ASkeletalMeshActor> Tavi;
+	UPROPERTY() TObjectPtr<AHWBracken> Bracken;
+	bool bBrackenAssetsChecked = false;
+	UPROPERTY() TObjectPtr<class UAnimSequence> TaviIdle;
+	UPROPERTY() TObjectPtr<class UAnimSequence> TaviWalk;
+	FTransform TaviHome;
+	double TaviFootOffset = 0.0;
+	bool bTaviWalking = false;
+	UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> CrownBrakeHandles;
 	UPROPERTY() TObjectPtr<UClass> ExplorerClass;
 
 	EHWWorldPhase Phase = EHWWorldPhase::Title;
@@ -163,6 +191,7 @@ private:
 	int32 ActiveShrine = -1;
 	bool bLastWon = false;
 	bool bSaveExists = false;
+	bool bSaveWriteError = false;
 	bool bNoSave = false;
 	int32 WorldSeed = 7;
 	FString Prompt;

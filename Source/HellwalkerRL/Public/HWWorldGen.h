@@ -34,8 +34,11 @@ struct FHWSite
 struct FHWShrineSpec
 {
 	FName Id;
-	FString Title;          // "The Ninefold Warden"
+	FString Title;
 	FString Epithet;        // shown under the name
+	FString District;
+	FString Briefing;
+	FString Aftermath;
 	FName Cast;             // HWAnimCasts: "Sevarog", "Wukong"
 	int32 Script = 0;       // HW::BossScript index (0 Warden, 1 Sage)
 	float HealthScale = 1.f;

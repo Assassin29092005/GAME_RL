@@ -88,7 +88,7 @@ private:
 	void DrawSettingsMenu(AHWPlayerController* PC, const FHWMenu& M);
 	void DrawTutorial(AHWPlayerController* PC, const FHWMenu& M);
 	void DrawNotebookMenu(AHWPlayerController* PC, const FHWMenu& M);
-	/** The valley map: the picture, bells, keepers (click one to track it), you; the keeper list and the legend beside it. */
+	/** The valley map and the list of destinations for keeper tracking and bell travel. */
 	void DrawMapMenu(AHWPlayerController* PC, const FHWMenu& M);
 	/** The map picture as a texture, made once from AHWOpenWorld::GetMapPicture (null until the picture is ready). */
 	UTexture2D* GetMapTexture(const AHWOpenWorldGameMode* GM);

@@ -73,17 +73,19 @@ Values below come from `RL/runs/rl2_newrules2/config_resume_002450.json` on this
 
 ### Asset issues on the copied workspace
 
-The UE asset scan rejected 18 copied Game Animation Sample animations in `Content/Characters/UEFN_Mannequin/Animations/Run` for an invalid Unreal package tag. The affected files use the `M_Relaxed_Run_Spin_*`, `M_Relaxed_Run_Start_*`, and `M_Relaxed_Run_Stop_*` names. The folder is ignored by Git. Restore the flagged files from a verified copy of the matching sample, then retest motion-matched starts, stops, and turns. The filenames are in `Saved/Logs/DittoAI-UE59-Tests.log`.
+The UE asset scan originally rejected 18 copied Game Animation Sample animations in `Content/Characters/UEFN_Mannequin/Animations/Run` for an invalid Unreal package tag. The affected files use the `M_Relaxed_Run_Spin_*`, `M_Relaxed_Run_Start_*`, and `M_Relaxed_Run_Stop_*` names. All 18 were restored from the separate UE 5.9 sample and loaded in Unreal with their skeletons. The original package copies and source hashes are recorded under `Saved/AssetRepair`. Git ignores the sample content.
 
-The animation test also reported stale Manny corrective pose assets and a legacy Wukong rig reference. Refresh the affected Manny poses from their source animations and verify whether any current asset still uses the old Wukong rig before migrating the reference. The bindings test exercised the existing fallback to defaults for conflicting saved bindings.
+A campaign smoke test found one additional invalid end tag in `M_Relaxed_Run_Spin_RL_B_Rfoot`. It was restored from the UE 5.9 sample and verified by SHA-256. Fourteen Manny corrective poses were regenerated with UE's update-from-source operation. The regeneration preserved each pose list and additive base pose. Original asset copies are under `Saved/AssetRepair`. The remaining legacy Wukong rig reference needs a dependency audit. The bindings test exercised the fallback for conflicting saved bindings.
 
 The reported `ProjectVisualizer` XML warning comes from the user's global UBT configuration. The Wasm SDK notice is for a platform outside the Windows build. UBT completed project generation and Win64 compilation after the descriptor fix.
+
+The UE 5.9 Shipping target shares build products with UnrealGame. Set the game target to V8 build defaults to match UnrealGame's test-folder policy. The editor target retains the settings used by the project automation suite.
 
 ## Prioritized fixes and improvements
 
 | Priority | Change | Acceptance check |
 |---|---|---|
-| 1 | Replace the 18 unreadable locomotion packages with matching files from the original sample or a verified backup. Check all copied content for unreadable package tags before cooking. | Unreal indexes every restored animation and in-game start, stop, and spin transitions are exercised. |
+| 1 | Check copied content before cooking and playtest start, stop, and spin transitions on the restored locomotion packages. | Unreal indexes every restored animation and the three transition families behave as intended in play. |
 | 1 | Establish a UE 5.9 release check. Build the Win64 game target, run tests, cook both maps, and test the package on a clean Windows PC. Check traversal, all three duels, Save/Continue, both modes, and asset and policy loading. Record which engine build and asset packs were used. | A fresh machine reaches the title, starts both modes, and completes a run with the shipped model and expected presentation. |
 | 1 | Version the training inputs. Commit the shipped run's resolved, path-independent configuration and dependency manifest. Record the model hash, source commit, seed, simulator and model layout versions, checkpoint lineage, and training metrics with each release. | A second machine can reproduce a short training run and verify the exact released model and evaluation inputs. |
 | 1 | Fix the parry-and-punish weakness through measurement. Add focused league opponents that vary parry timing, recovery punish, and switches away from parry. Track each identity's guard and ghoststep choices during the post-parry pause. Preserve the player's parry window and recovery reward as regression gates. | A fresh held-out adversary earns a lower exchange without lowering the existing B0 gates or eliminating the player's punish opportunity. |

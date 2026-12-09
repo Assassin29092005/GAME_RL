@@ -15,17 +15,17 @@ class HELLWALKERRL_API UHWSaveGame : public USaveGame
 
 public:
 	static constexpr const TCHAR* SlotName = TEXT("HellwalkerRL_World");
-	static constexpr int32 Version = 1;
+	static constexpr int32 Version = 2;
 	static constexpr int32 Days = 66;       // the retired 66 Days mode's lives (DaysLeft): kept so old saves and their readers load
 
-	/** Null when the slot is empty or from another version. A retired 66 Days walk loads as Adaptive AI (Hellwalker). */
+	/** Loads v1 and v2. A retired 66 Days walk loads as Adaptive AI (Hellwalker). */
 	static UHWSaveGame* LoadOrNull();
 	static UHWSaveGame* NewGame(EHWPlayMode Mode);
 	static void Erase();
 	bool Write();
 
 	bool IsShrineCleared(int32 Index) const { return (ShrinesCleared & (1 << Index)) != 0; }
-	bool IsBellLit(int32 Index) const { return (BellsLit & (1 << Index)) != 0; }
+	bool IsBellLit(int32 Index) const { return Index >= 0 && Index < 32 && (static_cast<uint32>(BellsLit) & (1u << Index)) != 0; }
 
 	UPROPERTY() int32 SaveVersion = Version;
 	UPROPERTY() EHWPlayMode Mode = EHWPlayMode::Hellwalker;
@@ -36,4 +36,8 @@ public:
 	UPROPERTY() int32 Deaths = 0;
 	UPROPERTY() float PlaySeconds = 0.f;
 	UPROPERTY() bool bFinished = false;
+	UPROPERTY() bool bMetTavi = false;
+	UPROPERTY() bool bTaviFollowing = false;
+	UPROPERTY() uint8 DiversionBrakes = 0;  // persistence for the two Crown Lock controls
+	UPROPERTY() uint8 DistrictRecordsRead = 0;
 };

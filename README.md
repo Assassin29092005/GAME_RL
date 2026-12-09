@@ -1,20 +1,16 @@
 # DittoAI — a boss that learns you, trained with reinforcement learning
 
-An Unreal Engine 5.9 **C++** action game in the spirit of *Phantom Blade Zero*'s Hellwalker mode. The keepers of
-the valley's shrines watch how you fight and punish your habits — and in this project the adaptive keeper is a
-**neural network trained from scratch with reinforcement learning** ([RL.md](RL.md)), not a hand-written
-counting brain. It "learns you" inside its memory during a session, the way a human opponent would: it starts
-with a general style, notices that *you* always dodge left after a heavy or always parry a fast slash, switches to
-the counter, and switches back when you change.
+DittoAI is an Unreal Engine 5.9 **C++** action adventure. In its campaign, *The Last Bell*, courier Maren Vale and
+bell mechanic Tavi Reed investigate a flood and confront three keepers. The public Windows download is the combat
+prototype. The development project also includes the campaign, exploration, and bell fast travel.
 
-This project was built as a new project using the Hellwalker game (the tally-and-cheat-sheet brain) as
-reference only. Everything the player touches is unchanged from it — the open world, the three shrines, the
-duel, the moves and frame data, the controls, the Fab-pack look — except **who decides the keeper's moves**:
+Adaptive AI uses a **neural network trained from scratch with reinforcement learning**. The keeper remembers how
+you responded earlier in the session and adjusts its counters as your habits change. [Training design](RL.md)
 
 | | |
 |---|---|
 | **Normal** (mode 1) | the scripted keepers: fixed patterns you can learn (the control arm; internally *Pathbreaker*) |
-| **Adaptive AI** (mode 2) | the **RL keepers**: a recurrent policy network (`Content/HellwalkerRL/RL/hellwalker_rl.hwrl`), run by a small C++ forward pass inside the game. One network plays all **three keepers** — the Warden, the Sage, the Returned — each with its own style, at every **difficulty** (Easy · Normal · Hard · Hellwalker). Its memory of you is carried from shrine to shrine and dropped when you quit, and **how hard it plays grows with how well it actually predicts you** (its *insight*): a trick wins the first fights, and by the fourth or fifth it has read it (internally *Hellwalker*) |
+| **Adaptive AI** (mode 2) | A recurrent policy network (`Content/HellwalkerRL/RL/hellwalker_rl.hwrl`) plays the Iron Warden, the Glass Curator, and the Registrar in the development campaign. Each has its own behavior and four difficulty presets. Memory carries across duels within the session. The keeper's insight changes according to the accuracy of its predictions. |
 
 The old tally brain is not in the game; it lives only in the evaluation tools (`Sim/Classic`) as the benchmark
 the RL keeper is measured against. Design: [RL.md](RL.md) (the plan), [RL/DESIGN.md](RL/DESIGN.md) (the
@@ -48,7 +44,7 @@ Generated from the live bindings (in the editor or a Development build, `hw.Cont
 `Saved/HellwalkerRL/Controls.txt`). Every fighting key and the menu keys can be **rebound** (Settings → Controls,
 keyboard and gamepad separately).
 
-**Exploring** (the Game Animation Sample's Mover character, worn as Soul)
+**Exploring** as Maren with the Game Animation Sample's Mover
 
 | Keyboard / mouse | Gamepad | |
 |---|---|---|
@@ -61,13 +57,12 @@ keyboard and gamepad separately).
 | R | X | **ragdoll** — Space to get back up |
 | Middle mouse | right stick press | strafe |
 | RMB (hold) | LT (hold) | aim |
-| E | Y | ring a bell · challenge a keeper at a shrine gate |
-| M | D-pad left | **the valley map** (pauses): the whole valley, every keeper and bell, where you are; pick the keeper to **track** (↑/↓ + Enter, or click it) · wheel / LT RT zoom · drag / right stick pan · M, Esc or B closes |
+| E | Y | talk to Tavi, ring a bell, read a record, challenge a keeper, or mount and dismount near Bracken |
+| M | D-pad left | **the valley map** (pauses): pick a keeper to **track** or a lit bell to **fast travel** (↑/↓ + Enter, or click it) · wheel / LT RT zoom · drag / right stick pan · M, Esc or B closes |
 
-While exploring, every keeper still standing has a compass mark and, when it is off screen, an arrow at the screen's
-edge with its name and distance. The **tracked** keeper — the current objective (the nearest open keeper; the final gate
-once it opens) unless you picked another on the map — pulses, keeps a mark on screen at any distance, and is named under
-the objective ("Tracking: … m"). Fallen keepers drop off.
+Open keeper gates appear on the compass and map. The highlighted marker follows the next keeper unless you pick a
+different one on the map. Fallen keepers drop off. After the first victory, look for Bracken near the road outside
+the Sluice Ward arena. Hold Shift or LB while moving to gallop. Slow down on clear ground before dismounting.
 
 **Fighting** (a keeper's duel, or the arena)
 
@@ -120,14 +115,14 @@ from the title menu also makes the keepers forget you): `hw.Reset [seed]` · `hw
 |---|---|
 | **Valley** | `HWWorldGen`: a 2.4 km heightfield (hills, ridges, a mountain wall) with flattened plazas and carved paths — a pure function of the seed. `AHWOpenWorld` meshes it (10x10 procedural chunks, 460k triangles, collision), lights it (sun, atmosphere, volumetric clouds, fog) and dresses it (`HWDressing`: firs, broken firs, cliff outcrops, boulders, stones, grass and fern clumps from the environment packs; each instance fitted from the mesh's own bounds; ~55k instances). Builds in ~1.5 s. |
 | **Ground** | a code-built four-layer material (`HWTerrainMaterial`): the Lighthouse pack's rock, scrub, path-dirt and ash textures, world-projected and blended by weights the generator writes into the vertex colour (rock on the steeps, dirt on paths and plazas, ash on the heights). Without the pack, the vertex colour is the albedo. |
-| **Sites** | 4 bells (a death or Continue wakes you at the next keeper's gate; the last bell you rang only catches a fall out of the world), 3 shrines, 6 ruins with the Game Animation Sample's traversable blocks (vault / mantle). With Paragon Monolith: the shrines are dark "Evil" fortresses (gate arch, wall slabs, barbican spires, spiked sconces, broken statues at the approach; the final one with two tall keeps); the ruins are jungle stone (decorated floor, mossy columns, a ring arch, rubble, stone over the traversal blocks); the Western Watch keeps the Lighthouse pack's lighthouse. The greybox stays underneath as the hidden colliders, so the duel floor and walls behave the same with or without the packs. |
+| **Sites** | 4 checkpoint bells, 3 shrines, and 6 ruins with the Game Animation Sample's traversable blocks. The Broken Tollhouse on the opening road has an optional roof route marked with red linen. Paragon Monolith dresses shrines and ruins where available. The Western Watch keeps the Lighthouse pack's lighthouse. The underlying colliders keep traversal and combat geometry consistent across asset sets. |
 | **Keepers** | the Ninefold Warden (Sevarog, the Warden script) · the Monkey Sage (Wukong, the Sage script) · the Warden, Returned — reborn in stone (the Stone Golem; the final shrine — sealed until the other two fall; reads you in Adaptive AI). |
-| **The Crossroads** | a hamlet around the central bell (`HWSettlement.cpp`, the Desert City kit): mud-brick houses facing the bell with the roads left open, a market of fabric stalls, fire pits, chimney smoke, great rocks around it (its plaza is flattened to 36 m). |
+| **The Crossroads** | a hamlet around the central bell (`HWSettlement.cpp`, the Desert City kit): mud-brick houses, market stalls, fire pits and chimney smoke. Tavi Reed waits on the approach from the tollhouse. Press **E** near him to hear what's missing from the bell's warning. |
 | **Fire and smoke** | Niagara Examples: fire on logs in the bells' braziers (lit when you ring them), the pits and the shrines' sconces (out when the seal breaks); smoke rising behind every shrine whose keeper lives; a teleport-in as Soul wakes and as both fighters enter a duel; the loser of a duel shatters into embers. |
 | **Map** | M: the valley from above — a 1024² picture rendered once per world from `FHWWorldGen` (ground colour, paths and plazas, hill shading, 20 m contours) on a pool thread (~1 s, never on the game thread), drawn with Canvas; the keepers, bells and you over it. The pure parts (projection, the zoomed view, edge-indicator placement, the tracking rule) are `HWMap` (tests `Project.HellwalkerRL.Map.*`). |
-| **Flow** | E at a shrine's gate: the explorer steps out, the duel runs on the plaza, and when it ends you step back into the world. Every keeper reads the same you: the RL keeper's memory is shared across the whole walk. Die: you wake again (at your bell, or — during the build phase — at the next keeper's gate). |
+| **Flow** | A new walk starts at the Ashen Gate. Ringing a bell unlocks it on the map, and arriving through fast travel makes it the active checkpoint. Death and Continue return you to that checkpoint. E at a shrine's gate starts the duel, and a win returns you to the shrine exit. Fast travel preserves the keepers' shared session memory. |
 | **Modes** | Normal (every keeper scripted) · Adaptive AI (every keeper the RL keeper). (66 Days was removed; an old 66-Days save continues as Adaptive AI.) Progress is saved at bells and shrines (`UHWSaveGame`); the keepers' memory of you is not — they forget you when you quit. |
-| **Build phase** | new games and deaths put you just outside the next keeper's gate. `-HWSpawnAtBell` restores the bells. |
+| **Development shortcut** | `-HWStartAtShrine` spawns you outside the next keeper's gate for quick duel iteration. |
 
 **The script.** Normal mode's two scripts (the Warden, the Sage) are the reference project's, played verbatim by `FScriptBrain`; the RL keeper has no script — the three Adaptive AI keepers differ only in look, health and place.
 
@@ -143,9 +138,11 @@ Scripted checks of the sample's moves (all verified): walk 374 cm/s, sprint 583,
 crouch-walk 164; ragdoll and Space get-up; mantle onto 1.5 m, climb onto 2.0 and 2.2 m walls (2.5 m is past its
 reach), vault 0.9 m — e.g. `"-HWExec=10:hw.GotoBlock 5|11:hw.Hold IA_Move 2.2 0 1|11.4:hw.Hold IA_Jump 0.1|13:hw.Where"`.
 
-The whole walk, scripted (three duels won, the final gate opens, the ending):
-`Play.bat -HWWorldMode=hellwalker -HWNoSave "-HWExec=8:hw.Duel 0|13:hw.Kill boss|28:hw.Duel 1|33:hw.Kill boss|48:hw.Duel 2|53:hw.Kill boss"`
-— the log shows each `World phase:` step, ending in `Ending (shrines cleared 3/3)`.
+This scripted Adaptive AI flow check skips normal combat to verify the three duel victories and the Crown Lock ending.
+
+```bat
+Tools\Play.bat -HWWorldMode=adaptive -HWNoSave "-HWExec=8:hw.Duel 0|13:hw.Kill boss|28:hw.Duel 1|33:hw.Kill boss|48:hw.Duel 2|53:hw.Kill boss|62:hw.Goto EastBrake|64:hw.Interact|66:hw.Goto WestBrake|68:hw.Interact" -HWQuitAt=72
+```
 
 ## C2 — the characters (Fab packs, not in git)
 
@@ -156,8 +153,9 @@ The whole walk, scripted (three duels won, the final gate opens, the ending):
 | Paragon: Wukong | `ParagonSunWukong` | the Warden, alternative look (`-HWBoss=Wukong`) — staff melee A-E, Q Slam (killer), flip, stun |
 | Slash Trail FX (SoftTofu) | `SlashTrail_SoftTofu` | weapon trails over the active frames; a burst on every hit / block / parry |
 | Free Animation Library | `FreeAnimationLibrary` | not needed yet (no clip beats the Fighter pack for any move) |
-| Game Animation Sample | copied into `Content/` (`Blueprints`, `Characters`, `Input`, `Levels`, ...) | **the open world's explorer** — its Mover-based motion-matched character (`SandboxCharacter_Mover_Ragdoll`: run, sprint, crouch, slide, hurdle/vault/mantle/climb, ragdoll), worn as Soul: the Fighter pack's Manny retargeted live by its `ABP_GenericRetarget`; the ruins use its `LevelBlock_Traversable` |
-| Stone Golem | `Stone_Golem` | **the Warden, Returned**: its body over a UE5 Manny driver that fights with the Fighter pack's strikes (the golem has no attacks of its own), retargeted live by the sample's `RTG_UEFN_to_UE4_Mannequin` (the golem is a UE4-mannequin skeleton). `Arena.bat -HWBoss=Golem` fights it in the arena |
+| Game Animation Sample | copied into `Content/` (`Blueprints`, `Characters`, `Input`, `Levels`, ...) | Mover-based exploration, motion matching, ragdoll, and the traversable blocks used by the ruins. Use the UE 5.9 sample. |
+| Stylized Fantasy Characters | `ST_Characters_JC` | Maren's fixed outfit and Tavi's skinned mesh, idle and walk. |
+| Stone Golem | `Stone_Golem` | The Registrar's mesh. A UE5 Manny driver plays the Fighter pack's strikes and retargets to the golem with `RTG_UEFN_to_UE4_Mannequin`. |
 | Niagara Examples | `NiagaraExamples` | fire (`NS_Fire` burns a mesh: it is given the pack's fireplace logs / torch fuel), chimney smoke, smoke plumes, teleport-ins, the defeat burst |
 | Science Fiction Desert City | `Scifi_desert_city` | the Crossroads hamlet (houses, fabric stalls, crates, rocks) |
 | Thornblade (`Sword`) | `Sword` | Soul's blades: drawn on the duel's hand-weapon frames (tip, trails and grip tuning unchanged) and sheathed on the explorer's back |
@@ -189,8 +187,7 @@ lock-on strafing inside a frame-stepped fight, which the Fighter pack's loops co
 deterministic. In the open world, where you run, sprint, vault and mantle, the sample's motion-matched
 character is the explorer, and it wears Soul's mesh through the sample's own runtime retargeting.
 
-**Not usable on 5.8 yet:** RamsterZ Free Anims and Niagara Examples (Fab lists them up to 5.7).
-Every pack listed above is in use.
+Bracken's CC0 model and clips are included under `Content/HellwalkerRL/Mount`. [Quaternius horse on Poly Pizza](https://poly.pizza/m/qvTrSG9pZF)
 
 ## The RL keeper — how it learns you
 
@@ -524,7 +521,7 @@ Content/HellwalkerRL/          the maps and generated materials (written by Tool
 | RL-6 | human playtest (B4) | **yours** — the website collects it: every player's fights, what the keeper learned, and the survey; `Tools\Arena.bat -HWBlind` labels the tiers Variant A / B |
 
 Tests: `Tools\Thesis.bat` (37 core tests: combat incl. the parry window and the post-parry pause, the script, the RL
-keeper incl. skill, learning players, the notebook and the Easy breather, the classic benchmark), `Tools\Test.bat` (69
+keeper incl. skill, learning players, the notebook and the Easy breather, the classic benchmark), `Tools\Test.bat` (70
 Unreal automation tests: core and RL wrappers, the shipped model, menus and settings, the two modes, keepers, difficulty and
 insight, the parry assist against a real duel, the music's tension, world generation, the valley map and keeper tracking,
 the research telemetry, animation casts), `Tools\Thesis.bat --arc` (the insight arc),

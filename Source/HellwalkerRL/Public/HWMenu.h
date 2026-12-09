@@ -19,7 +19,7 @@ enum class EHWMenuPage : uint8
 	Settings,   // tabbed
 	Tutorial,   // "How the keeper learns you": slides
 	Notebook,   // the keeper's notebook (drawn by AHWHUD::DrawNotebookPage)
-	Map         // the open world's valley map (root): one item per keeper — accept tracks it (drawn by AHWHUD::DrawMapMenu)
+	Map         // the valley map: track keepers or travel to discovered bells
 };
 
 enum class EHWSettingsTab : uint8

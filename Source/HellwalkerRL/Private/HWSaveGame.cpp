@@ -7,7 +7,8 @@ UHWSaveGame* UHWSaveGame::LoadOrNull()
 {
 	if (!UGameplayStatics::DoesSaveGameExist(SlotName, 0)) { return nullptr; }
 	UHWSaveGame* S = Cast<UHWSaveGame>(UGameplayStatics::LoadGameFromSlot(SlotName, 0));
-	if (S == nullptr || S->SaveVersion != Version) { return nullptr; }
+	if (S == nullptr || (S->SaveVersion != 1 && S->SaveVersion != Version)) { return nullptr; }
+	S->SaveVersion = Version;
 	if (S->Mode == EHWPlayMode::SixtySixDays)
 	{
 		// 66 Days is retired (1.4): its walk goes on as Adaptive AI (the same keepers), without the lives.

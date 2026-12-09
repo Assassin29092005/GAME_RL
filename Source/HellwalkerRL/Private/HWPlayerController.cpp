@@ -1,4 +1,5 @@
 #include "HWPlayerController.h"
+#include "HWBracken.h"
 
 #include "HellwalkerRL.h"
 #include "HWDuelSubsystem.h"
@@ -206,6 +207,15 @@ void AHWPlayerController::MapContexts()
 	Context->MapKey(IA_Tier1, EKeys::Gamepad_DPad_Left);
 	Context->MapKey(IA_Tier2, EKeys::Two);
 	Context->MapKey(IA_Tier2, EKeys::Gamepad_DPad_Right);
+	if (RideContext == nullptr) { RideContext = NewObject<UInputMappingContext>(this, TEXT("Bracken Riding")); }
+	RideContext->UnmapAll();
+	for (const FEnhancedActionKeyMapping& Mapping : Context->GetMappings())
+	{
+		if (Mapping.Action != IA_Move && Mapping.Action != IA_Look) { continue; }
+		FEnhancedActionKeyMapping& Mounted = RideContext->MapKey(Mapping.Action, Mapping.Key);
+		Mounted.Modifiers = Mapping.Modifiers;
+		Mounted.Triggers = Mapping.Triggers;
+	}
 
 	// ---- exploring / the title: only keys the explorer pawn does not use (FHWBindingTable refuses its keys)
 	ExploreContext->UnmapAll();
@@ -335,6 +345,7 @@ void AHWPlayerController::ApplyInputMode()
 	if (Sub == nullptr || Context == nullptr) { return; }
 	Sub->RemoveMappingContext(Context);
 	Sub->RemoveMappingContext(ExploreContext);
+	if (RideContext != nullptr) { Sub->RemoveMappingContext(RideContext); }
 	Sub->RemoveMappingContext(MenuContext);
 	if (bMenuInput) { Sub->AddMappingContext(MenuContext, 100); }
 	const bool bFighter = GetFighter() != nullptr;
@@ -352,6 +363,10 @@ void AHWPlayerController::ApplyInputMode()
 		return;
 	}
 	Sub->AddMappingContext(ExploreContext, 10);       // above the explorer's own context: E is ours
+	if (!bMenuInput && RideContext != nullptr && Cast<AHWBracken>(GetPawn()) != nullptr)
+	{
+		Sub->AddMappingContext(RideContext, 0);
+	}
 }
 
 void AHWPlayerController::OnPossess(APawn* InPawn)
@@ -362,6 +377,7 @@ void AHWPlayerController::OnPossess(APawn* InPawn)
 		if (UEnhancedInputLocalPlayerSubsystem* Sub = LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>()) { Sub->ClearAllMappings(); }
 	}
 	Super::OnPossess(InPawn);
+	bLockedOn = false;
 	if (AHWPlayerCharacter* P = GetFighter())
 	{
 		const UHWDuelSubsystem* D = GetDuel();
@@ -579,6 +595,14 @@ void AHWPlayerController::Tick(float DeltaSeconds)
 void AHWPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
+	if (AHWBracken* Horse = Cast<AHWBracken>(GetPawn()))
+	{
+		if (!bMenuInput)
+		{
+			Horse->Ride(MoveInput, IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::Gamepad_LeftShoulder));
+		}
+		return;
+	}
 	AHWPlayerCharacter* P = GetFighter();
 	UHWDuelSubsystem* D = GetDuel();
 	if (P == nullptr || D == nullptr) { return; }

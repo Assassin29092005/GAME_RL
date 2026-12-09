@@ -401,6 +401,7 @@ void AHWOpenWorld::BuildRuins()
 	UStaticMesh* Remains[] = { AM(TEXT("RuinRemains1")), AM(TEXT("RuinRemains2")), AM(TEXT("RuinRemains3")), AM(TEXT("RuinRemains4")) };
 	UStaticMesh* Lighthouse = HWBuild::OptionalPackageMesh(TEXT("/Game/TheLightHouseOfNoReturn/Meshes/SM_Light_House_01"));
 	const bool bDress = DecoFloor != nullptr && Column != nullptr && Crumble != nullptr && WallBlock != nullptr;
+	const FHWSite* Crossroads = G.FindSite(TEXT("Bell_Crossroads"));
 
 	for (const FHWSite& S : G.GetSites())
 	{
@@ -474,12 +475,32 @@ void AHWOpenWorld::BuildRuins()
 			{  520.0,  150.0, 3.0, 0.5, 1.0, 80.0 },   // vault
 			{ -100.0, -620.0, 3.0, 2.0, 2.2, 0.0 },    // climb (2.5 m is past the sample's reach: it jumps instead)
 		};
+		// The tollhouse on the opening road. The terrace, roof and descent form one route. The ground stays open on both sides.
+		const FBlock Tollhouse[] = {
+			{ -660.0, 0.0, 1.6, 3.2, 0.8, 0.0 },
+			{ -435.0, 0.0, 2.9, 3.8, 2.0, 0.0 },
+			{  -75.0, 0.0, 4.3, 4.4, 3.4, 0.0 },
+			{  270.0, 0.0, 2.6, 3.4, 2.2, 0.0 },
+			{  485.0, 0.0, 1.7, 3.1, 1.1, 0.0 },
+			{  650.0, 0.0, 1.6, 3.0, 0.5, 0.0 },
+		};
+		static_assert(UE_ARRAY_COUNT(Blocks) == UE_ARRAY_COUNT(Tollhouse));
+		const bool bTollhouse = S.Id == FName(TEXT("Ruin_Wall")) && Crossroads != nullptr;
+		const double SiteYaw = bTollhouse
+			? FVector(Crossroads->Pos.X - S.Pos.X, Crossroads->Pos.Y - S.Pos.Y, 0.0).Rotation().Yaw
+			: S.Index * 23.0;
 		for (int32 K = 0; K < UE_ARRAY_COUNT(Blocks); ++K)
 		{
-			const FBlock& B = Blocks[K];
-			const FRotator Rot(0.f, static_cast<float>(B.Yaw + S.Index * 23.0), 0.f);
+			const FBlock& B = bTollhouse ? Tollhouse[K] : Blocks[K];
+			const FRotator Rot(0.f, SiteYaw + B.Yaw, 0.f);
 			const FVector Scale(B.SX, B.SY, B.SZ);
 			const FVector Where = C + Rot.RotateVector(FVector(B.X, B.Y, 0.0));
+			if (bTollhouse)
+			{
+				const FLinearColor RedLinen(0.42f, 0.035f, 0.022f);
+				const FVector Marker = Where + Rot.RotateVector(FVector(0.0, B.SY * 50.0 + 1.0, B.SZ * 100.0 - 11.0));
+				HWBuild::Part(this, Root, HWBuild::Cube(), Marker, FVector(0.85, 0.025, 0.17), Rot, RedLinen, false, 0.9f);
+			}
 			if (BlockClass != nullptr)
 			{
 				FActorSpawnParameters P;

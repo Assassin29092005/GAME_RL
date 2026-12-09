@@ -10,6 +10,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "HWMap.h"
+#include "HWMenu.h"
+#include "HWPlayerController.h"
+#include "HWSaveGame.h"
 #include "HWWorldGen.h"
 
 namespace
@@ -183,6 +186,38 @@ bool FHWMapTrackingTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("a picked keeper that falls drops off: back to the objective"), HWMap::ResolveTrackedKeeper(K, 1, NearSage), 0);
 	TestEqual(TEXT("a pick out of range: the objective"), HWMap::ResolveTrackedKeeper(K, 7, NearWarden), 0);
 	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHWBellTravelMenuTest, "Project.HellwalkerRL.Map.BellTravel", HWMapTestFlags)
+
+bool FHWBellTravelMenuTest::RunTest(const FString& Parameters)
+{
+	(void)Parameters;
+	const UHWSaveGame* Save = NewObject<UHWSaveGame>();
+	TestTrue(TEXT("The starting bell is discovered"), Save->IsBellLit(0));
+	TestFalse(TEXT("The next bell requires discovery"), Save->IsBellLit(1));
+	TestFalse(TEXT("An invalid bell cannot shift the save's discovery mask"), Save->IsBellLit(-1) || Save->IsBellLit(32));
+	TestEqual(TEXT("Keepers are not travel destinations"), AHWPlayerController::ParseBellTravelId(AHWPlayerController::TrackId(0)), INDEX_NONE);
+
+	FHWMenu Menu;
+	Menu.Builder = [Save](EHWMenuPage, EHWSettingsTab, int32, TArray<FHWMenuItem>& Items, FHWMenuPageInfo&)
+	{
+		for (int32 Bell = 0; Bell < 2; ++Bell)
+		{
+			FHWMenuItem Item = FHWMenuItem::Action(AHWPlayerController::BellTravelId(Bell), TEXT("Bell"));
+			Item.bEnabled = Save->IsBellLit(Bell);
+			Item.Confirm = TEXT("Travel to the bell?");
+			Items.Add(MoveTemp(Item));
+		}
+	};
+	Menu.Open(EHWMenuPage::Map);
+	TestTrue(TEXT("Clicking an undiscovered bell has no effect"), Menu.Click(1).Type == EHWMenuEventType::None && !Menu.IsConfirming());
+	TestTrue(TEXT("Selecting an unlocked bell asks before travelling"), Menu.Accept().Type == EHWMenuEventType::None && Menu.IsConfirming());
+	const FHWMenuEvent Travel = Menu.ClickConfirm(1);
+	TestTrue(TEXT("The confirmation issues a travel action"), Travel.Type == EHWMenuEventType::Confirmed);
+	TestEqual(TEXT("The confirmed destination is the selected bell"), AHWPlayerController::ParseBellTravelId(Travel.Id), 0);
+	TestEqual(TEXT("Later destinations retain their own ID"), AHWPlayerController::ParseBellTravelId(AHWPlayerController::BellTravelId(4)), 4);
+	return !HasAnyErrors();
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHWMapPictureTest, "Project.HellwalkerRL.Map.Picture", HWMapTestFlags)

@@ -173,6 +173,38 @@ void HWBuild::MeshEffect(const TCHAR* SystemPath, USkeletalMeshComponent* Mesh, 
 	C->Activate(true);
 }
 
+USkeletalMeshComponent* HWBuild::AttachMarenSkin(USkeletalMeshComponent* Driver)
+{
+	const TCHAR* Package = TEXT("/Game/ST_Characters_JC/Models/SKM_StylizedFemale");
+	const USkeletalMesh* DriverMesh = Driver != nullptr ? Driver->GetSkeletalMeshAsset() : nullptr;
+	if (DriverMesh == nullptr || !FPackageName::DoesPackageExist(Package)) { return nullptr; }
+	USkeletalMesh* Skin = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/ST_Characters_JC/Models/SKM_StylizedFemale.SKM_StylizedFemale"));
+	if (Skin == nullptr) { return nullptr; }
+
+	const FReferenceSkeleton& SkinBones = Skin->GetRefSkeleton();
+	const FReferenceSkeleton& DriverBones = DriverMesh->GetRefSkeleton();
+	for (const FName Bone : { FName(TEXT("pelvis")), FName(TEXT("spine_05")), FName(TEXT("head")),
+		FName(TEXT("hand_l")), FName(TEXT("hand_r")), FName(TEXT("foot_l")), FName(TEXT("foot_r")) })
+	{
+		if (SkinBones.FindBoneIndex(Bone) == INDEX_NONE || DriverBones.FindBoneIndex(Bone) == INDEX_NONE)
+		{
+			UE_LOG(LogHellwalkerRL, Warning, TEXT("Maren's skin cannot follow the animation rig. Missing bone: %s"), *Bone.ToString());
+			return nullptr;
+		}
+	}
+
+	USkeletalMeshComponent* Look = NewObject<USkeletalMeshComponent>(Driver->GetOwner(), TEXT("MarenLook"));
+	Look->SetupAttachment(Driver);
+	Look->SetSkeletalMeshAsset(Skin);
+	Look->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Look->RegisterComponent();
+	Look->SetLeaderPoseComponent(Driver);
+	Driver->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	Driver->SetVisibility(false);
+	UE_LOG(LogHellwalkerRL, Display, TEXT("Maren's skin: %s following %s."), *Skin->GetName(), *DriverMesh->GetName());
+	return Look;
+}
+
 void HWBuild::TeleportPawn(APawn* Pawn, const FVector& To, float Yaw)
 {
 	if (Pawn == nullptr) { return; }

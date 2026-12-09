@@ -210,6 +210,11 @@ void AHWCharacterBase::SetupSkeletal()
 			CastLook = Look;
 		}
 	}
+	else if (CastName == FName(TEXT("Soul")))
+	{
+		CastLook = HWBuild::AttachMarenSkin(Body);
+		if (CastLook != nullptr && OverlayMID != nullptr) { CastLook->SetOverlayMaterial(OverlayMID); }
+	}
 
 	// The greybox body goes; the ghoststep trail becomes afterimages of the real pose.
 	TArray<USceneComponent*> Parts;

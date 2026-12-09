@@ -21,6 +21,7 @@ class USkyAtmosphereComponent;
 class UExponentialHeightFogComponent;
 class UVolumetricCloudComponent;
 class UStaticMesh;
+class AHWShrine;
 
 UCLASS()
 class HELLWALKERRL_API AHWOpenWorld : public AActor
@@ -32,6 +33,18 @@ public:
 
 	/** Generate everything for a seed. Call once, right after spawning. */
 	void Build(int32 Seed);
+	void BuildDistrict(const AHWShrine& Shrine);
+
+	struct FDistrictRecord
+	{
+		FName Id;
+		FVector Location;
+		FString Title;
+		FString Text;
+		int32 Index;
+	};
+	const FDistrictRecord* NearbyDistrictRecord(const FVector& At) const;
+	const TArray<FDistrictRecord>& GetDistrictRecords() const { return DistrictRecords; }
 
 	const FHWWorldGen& Gen() const { return *Generator; }
 	/** The GASP traversal blocks, six per ruin in site order (vault, mantle, platform, step, vault, climb). */
@@ -68,6 +81,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<AActor>> RuinActors;
 
 	TUniquePtr<FHWWorldGen> Generator;
+	TArray<FDistrictRecord> DistrictRecords;
 	/** Shared with the task that renders it (which holds its own copy of the generator: safe if the world goes first). */
 	TSharedPtr<HWMap::FPicture, ESPMode::ThreadSafe> MapPicture;
 };

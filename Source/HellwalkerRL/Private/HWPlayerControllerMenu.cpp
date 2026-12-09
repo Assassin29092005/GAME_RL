@@ -193,7 +193,6 @@ void AHWPlayerController::BuildMenuPage(EHWMenuPage Page, EHWSettingsTab Tab, in
 
 	case EHWMenuPage::Map:
 	{
-		// One item per keeper (shrine order): accept tracks it. A fallen keeper stays on the map but cannot be tracked.
 		OutInfo.Title = TEXT("THE VALLEY");
 		if (GM == nullptr) { return; }
 		TArray<AHWOpenWorldGameMode::FKeeperView> Keepers;
@@ -210,6 +209,18 @@ void AHWPlayerController::BuildMenuPage(EHWMenuPage Page, EHWSettingsTab Tab, in
 			I.bEnabled = !K.bCleared;
 			I.Tone = K.Index == Tracked ? EHWMenuTone::Gold : (K.bSealed ? EHWMenuTone::Dim : EHWMenuTone::Normal);
 			OutItems.Add(I);
+		}
+		TArray<AHWOpenWorldGameMode::FBellView> Bells;
+		GM->GetBells(Bells);
+		for (const AHWOpenWorldGameMode::FBellView& Bell : Bells)
+		{
+			FHWMenuItem Item = FHWMenuItem::Action(BellTravelId(Bell.Index), Bell.Title, Bell.bLit
+				? TEXT("Fast travel to this bell and make it your checkpoint.")
+				: TEXT("Ring this bell in person to unlock fast travel."));
+			Item.bEnabled = Bell.bLit;
+			Item.Tone = Bell.bCheckpoint ? EHWMenuTone::Gold : EHWMenuTone::Normal;
+			if (Bell.bLit) { Item.Confirm = FString::Printf(TEXT("Travel to %s?"), *Bell.Title); }
+			OutItems.Add(MoveTemp(Item));
 		}
 		return;
 	}
@@ -537,6 +548,17 @@ int32 AHWPlayerController::ParseTrackId(FName Id)
 	return S.StartsWith(TEXT("Track_")) ? FCString::Atoi(*S.RightChop(6)) : -1;
 }
 
+FName AHWPlayerController::BellTravelId(int32 BellIndex)
+{
+	return FName(*FString::Printf(TEXT("TravelBell_%d"), BellIndex));
+}
+
+int32 AHWPlayerController::ParseBellTravelId(FName Id)
+{
+	static const FName BellName(TEXT("TravelBell"));
+	return FName(Id, 0) == BellName ? Id.GetNumber() - 1 : INDEX_NONE;
+}
+
 bool AHWPlayerController::OpenMap()
 {
 	AHWOpenWorldGameMode* GM = GetWorld() != nullptr ? GetWorld()->GetAuthGameMode<AHWOpenWorldGameMode>() : nullptr;
@@ -702,6 +724,12 @@ void AHWPlayerController::HandleMenuEvent(const FHWMenuEvent& Event)
 	}
 
 	const FName Id = Event.Id;
+	if (const int32 Bell = ParseBellTravelId(Id); Bell != INDEX_NONE && IsMapOpen())
+	{
+		if (GM != nullptr && GM->TravelToBell(Bell)) { CloseMenu(); }
+		else { ShowMenuMessage(TEXT("Fast travel is unavailable right now.")); }
+		return;
+	}
 	if (const int32 Keeper = ParseTrackId(Id); Keeper >= 0)
 	{
 		// The map: track this keeper (the map stays open; M / Esc closes it).

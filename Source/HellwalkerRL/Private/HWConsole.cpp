@@ -6,6 +6,7 @@
 #include "HWSessionSubsystem.h"
 #include "HWPlayerController.h"
 #include "HWCharacterBase.h"
+#include "HWBracken.h"
 #include "HWOpenWorldGameMode.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
@@ -217,13 +218,13 @@ namespace
 		{
 			if (AHWOpenWorldGameMode* GM = World != nullptr ? World->GetAuthGameMode<AHWOpenWorldGameMode>() : nullptr)
 			{
-				if (GM->GetPhase() == EHWWorldPhase::Exploring) { GM->BeginDuel(Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 0); }
+				if (GM->GetPhase() == EHWWorldPhase::Exploring) { GM->BeginDuel(Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 0, true); }
 			}
 		}));
 
 	FAutoConsoleCommandWithWorldAndArgs GHWGoto(
 		TEXT("hw.Goto"),
-		TEXT("hw.Goto <site id> - open world: put the explorer just outside a site, facing it (Ruin_Watch, Bell_Crossroads, ...)."),
+		TEXT("hw.Goto <site id|Tavi|Bracken|WestBrake|EastBrake|record id> - put the explorer near a campaign interaction."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			AHWOpenWorldGameMode* GM = World != nullptr ? World->GetAuthGameMode<AHWOpenWorldGameMode>() : nullptr;
@@ -299,7 +300,10 @@ namespace
 		{
 			if (Args.Num() < 1) { return; }
 			const FString Name = Args[0];
-			UInputAction* Action = LoadObject<UInputAction>(nullptr, *FString::Printf(TEXT("/Game/Input/%s.%s"), *Name, *Name));
+			const AHWPlayerController* Controller = World != nullptr ? Cast<AHWPlayerController>(World->GetFirstPlayerController()) : nullptr;
+			const bool bRiding = Name == TEXT("IA_Move") && Controller != nullptr && Cast<AHWBracken>(Controller->GetPawn()) != nullptr;
+			UInputAction* Action = bRiding ? Controller->GetMoveAction()
+				: LoadObject<UInputAction>(nullptr, *FString::Printf(TEXT("/Game/Input/%s.%s"), *Name, *Name));
 			if (Action == nullptr) { UE_LOG(LogHellwalkerRL, Warning, TEXT("hw.Hold: no /Game/Input/%s"), *Name); return; }
 			const float Seconds = Args.Num() > 1 ? FCString::Atof(*Args[1]) : 0.1f;
 			const bool bAxis = Args.Num() > 3;

@@ -422,7 +422,7 @@ void AHWHUD::DrawBars(UHWDuelSubsystem* Duel)
 	const float PX = 40.f * S;
 	const float PY = Canvas->ClipY - 118.f * S;
 	const float PW = FMath::Min(Canvas->ClipX * 0.26f * HudScale, Canvas->ClipX * 0.5f);
-	Text(TEXT("SOUL"), PX, PY - 30.f * S, Ink, Medium, 1.1f * S);
+	Text(TEXT("MAREN"), PX, PY - 30.f * S, Ink, Medium, 1.1f * S);
 	Bar(PX, PY, PW, 12.f * S, P.Health / FMath::Max(1.f, P.HealthMax), Crimson, BackBar);
 	Bar(PX, PY + 20.f * S, PW * 0.75f, 6.f * S, P.ShaChi / FMath::Max(1.f, P.ShaChiMax),
 		P.State == HW::EFighterState::GuardBroken ? Gold : Teal, BackBar);
@@ -817,12 +817,17 @@ void AHWHUD::DrawOpenWorld(AHWOpenWorldGameMode* GM, UHWDuelSubsystem* Duel)
 		break;
 	case EHWWorldPhase::Ending:
 		DrawEnding(GM, Duel, false);
-		return;
+		break;
 	case EHWWorldPhase::Regret:
 		DrawEnding(GM, Duel, true);
 		return;
 	}
-	DrawBanner(GM);
+	if (GM->GetPhase() != EHWWorldPhase::Ending) { DrawBanner(GM); }
+	if (GM->HasSaveWriteError())
+	{
+		Text(TEXT("Progress could not be saved. Try ringing a bell again."), Canvas->ClipX * 0.5f, Canvas->ClipY * 0.92f,
+			Gold, GEngine->GetMediumFont(), UI, true);
+	}
 }
 
 void AHWHUD::DrawTitle(AHWOpenWorldGameMode* GM)
@@ -1021,7 +1026,8 @@ void AHWHUD::DrawExplore(AHWOpenWorldGameMode* GM)
 		GetTextSize(Line, LW, LH, Medium, 0.9f * S);
 	}
 
-	const FString& Prompt = GM->GetPrompt();
+	const FString InteractKey = FString::Printf(TEXT("[%s]"), *KeyName(static_cast<uint8>(EHWBind::Interact), PadActive()));
+	const FString Prompt = GM->GetPrompt().Replace(TEXT("[E]"), *InteractKey);
 	const float PromptY = Canvas->ClipY * 0.74f;
 	float PW = 0.f;
 	float PH = 0.f;
@@ -1142,11 +1148,10 @@ void AHWHUD::DrawEnding(AHWOpenWorldGameMode* GM, UHWDuelSubsystem* Duel, bool b
 	}
 	else
 	{
-		Text(TEXT("THE SEALS ARE BROKEN"), CX, Y, Head, GEngine->GetLargeFont(), 2.6f * S, true);
+		Text(TEXT("THE LAST BELL"), CX, Y, Head, GEngine->GetLargeFont(), 2.6f * S, true);
 		const UHWSaveGame* EndSave = GM->GetSave();
-		const bool bNormalWalk = EndSave != nullptr && EndSave->Mode == EHWPlayMode::Pathbreaker;
-		Text(bNormalWalk ? TEXT("You learned their patterns and broke them, one keeper after another.")
-			: TEXT("The Warden read you the whole way to its gate.  You were harder to read than it was."), CX, Y + 110.f * S, Body, GEngine->GetMediumFont(), 1.3f * S, true);
+		Text(TEXT("Water spills into the empty storehouses. The lower ward holds."), CX, Y + 90.f * S, Body, GEngine->GetMediumFont(), 1.2f * S, true);
+		Text(TEXT("At the Crossroads, Maren posts the names Tavi's mother called."), CX, Y + 121.f * S, Body, GEngine->GetMediumFont(), 1.2f * S, true);
 		if (const UHWSaveGame* Save = EndSave)
 		{
 			const FString Line = FString::Printf(TEXT("%d min in the valley   -   %d death%s   -   %s"), FMath::RoundToInt32(Save->PlaySeconds / 60.f), Save->Deaths,
@@ -1182,8 +1187,9 @@ void AHWHUD::DrawEnding(AHWOpenWorldGameMode* GM, UHWDuelSubsystem* Duel, bool b
 			}
 		}
 	}
-	Text(PadActive() ? TEXT("[Start]  menu  -  Quit to title for a new walk")
-		: TEXT("[1] Normal     [2] Adaptive AI     -     a new walk        [Esc] menu"), CX, Canvas->ClipY * 0.86f, Low,
+	const FString FinishHint = bRegret ? TEXT("Return to the title from the pause menu.")
+		: FString::Printf(TEXT("[%s]  Return to the Crossroads"), *KeyName(static_cast<uint8>(EHWBind::Interact), PadActive()));
+	Text(FinishHint, CX, Canvas->ClipY * 0.86f, Low,
 		GEngine->GetMediumFont(), 1.1f * S, true);
 }
 
@@ -1221,7 +1227,7 @@ void AHWHUD::DrawMenuFooter(AHWPlayerController* PC, const FHWMenu& M, float X, 
 		{
 		case EHWMenuPage::Settings: Hint = TEXT("D-pad  select     Left / Right  change     A  accept     B  back     LB / RB  tabs"); break;
 		case EHWMenuPage::Tutorial: Hint = TEXT("Left / Right  turn the page     A  next     B  close"); break;
-		case EHWMenuPage::Map:      Hint = TEXT("D-pad up / down  keeper     A  track it     LT / RT  zoom     right stick  pan     B / D-pad left  close"); break;
+		case EHWMenuPage::Map:      Hint = TEXT("D-pad up / down  select     A  track or travel     LT / RT  zoom     right stick  pan     B  close"); break;
 		default:                    Hint = TEXT("D-pad  select     A  accept     B  back"); break;
 		}
 		if (Page != EHWMenuPage::Title && Page != EHWMenuPage::Map) { Hint += TEXT("     Start  resume"); }
@@ -1234,7 +1240,7 @@ void AHWHUD::DrawMenuFooter(AHWPlayerController* PC, const FHWMenu& M, float X, 
 		case EHWMenuPage::Tutorial: Hint = TEXT("Left / Right  turn the page     Enter  next     Esc  close"); break;
 		case EHWMenuPage::Title:    Hint = TEXT("Up / Down  select     Enter  accept     1 / 2  a new walk: Normal / Adaptive AI"); break;
 		case EHWMenuPage::Map:
-			Hint = FString::Printf(TEXT("Up / Down  keeper     Enter or click  track it     Wheel  zoom     Drag  pan     %s / Esc  close"),
+			Hint = FString::Printf(TEXT("Up / Down  select     Enter or click  track or travel     Wheel  zoom     Drag  pan     %s / Esc  close"),
 				*KeyName(static_cast<uint8>(EHWBind::Map), false));
 			break;
 		default:                    Hint = TEXT("Up / Down  select     Enter  accept     Esc  back"); break;
@@ -1734,9 +1740,15 @@ void AHWHUD::DrawMapMenu(AHWPlayerController* PC, const FHWMenu& M)
 	{
 		const FVector2D P = ToScreen(B.Location);
 		if (!V.Contains(P, 4.0)) { continue; }
+		const int32 Item = M.FindItem(AHWPlayerController::BellTravelId(B.Index));
 		FillCircle(P, 7.5f * S, FLinearColor(0.f, 0.f, 0.f, 0.8f));
 		FillCircle(P, 5.f * S, B.bLit ? FLinearColor(1.f, 0.7f, 0.25f) : FLinearColor(0.55f, 0.5f, 0.45f));
 		if (B.bCheckpoint) { RingCircle(P, 11.f * S, WithAlpha(Gold, 0.9f), 1.5f * S); }
+		if (Item != INDEX_NONE && Item == M.GetSelected()) { RingCircle(P, 15.f * S, Bright, 1.5f * S); }
+		if (bBoxes && B.bLit && Item != INDEX_NONE)
+		{
+			AddHitBox(P - FVector2D(12.f, 12.f) * S, FVector2D(24.f, 24.f) * S, Box(TEXT("I"), Item), true, 2);
+		}
 		const float W = TextWidth(B.Title, Small, 0.95f * S);
 		const bool bLeft = P.X + 14.f * S + W > X0 + Side - LabelPad; // no room on the right: write it on the left
 		ShadowText(B.Title, bLeft ? P.X - 14.f * S - W : P.X + 14.f * S, P.Y - 8.f * S, B.bLit ? WithAlpha(Gold, 0.95f) : FLinearColor(0.78f, 0.75f, 0.7f), Small, 0.95f * S);
@@ -1856,38 +1868,43 @@ void AHWHUD::DrawMapMenu(AHWPlayerController* PC, const FHWMenu& M)
 	const float PX = SX + 24.f * S;
 	const float PW = SideW - 48.f * S;
 	float Y = Y0 + 18.f * S;
-	Text(TEXT("KEEPERS"), PX, Y, Gold, Small, 1.1f * S);
+	Text(TEXT("KEEPERS AND BELLS"), PX, Y, Gold, Small, 1.1f * S);
 	Y += 30.f * S;
 	const TArray<FHWMenuItem>& Items = M.GetItems();
-	const float RowH = 70.f * S;
-	for (int32 I = 0; I < Items.Num(); ++I)
+	const float RowH = 50.f * S;
+	const int32 Rows = FMath::Max(1, FMath::FloorToInt32((Y0 + Side - 80.f * S - Y) / RowH));
+	PC->SetMenuVisibleRows(Rows);
+	const int32 First = M.GetFirstVisible();
+	const int32 Last = FMath::Min(Items.Num(), First + Rows);
+	for (int32 I = First; I < Last; ++I)
 	{
 		const FHWMenuItem& It = Items[I];
 		const int32 KI = AHWPlayerController::ParseTrackId(It.Id);
 		const AHWOpenWorldGameMode::FKeeperView* K = Keepers.FindByPredicate([KI](const AHWOpenWorldGameMode::FKeeperView& Kv) { return Kv.Index == KI; });
-		if (K == nullptr) { continue; }
+		const int32 BI = AHWPlayerController::ParseBellTravelId(It.Id);
+		const AHWOpenWorldGameMode::FBellView* B = Bells.FindByPredicate([BI](const AHWOpenWorldGameMode::FBellView& Bell) { return Bell.Index == BI; });
+		if (K == nullptr && B == nullptr) { continue; }
 		const bool bSel = I == M.GetSelected();
-		const bool bTracked = K->Index == Tracked;
-		const float RH = RowH - 8.f * S;
+		const bool bTracked = K != nullptr && K->Index == Tracked;
+		const float RH = RowH - 4.f * S;
 		if (bSel)
 		{
 			DrawRect(Select, PX - 12.f * S, Y, PW + 24.f * S, RH);
 			DrawRect(Ember, PX - 12.f * S, Y, 4.f * S, RH);
 		}
-		KeeperIcon(FVector2D(PX + 12.f * S, Y + RH * 0.5f), 10.f * S, K->bCleared, K->bSealed);
+		const FVector2D Icon(PX + 12.f * S, Y + RH * 0.5f);
+		if (K != nullptr) { KeeperIcon(Icon, 10.f * S, K->bCleared, K->bSealed); }
+		else { FillCircle(Icon, 5.f * S, B->bLit ? Gold : Disabled); }
 		const FLinearColor TitleC = !It.bEnabled ? Disabled : (bSel ? Bright : (bTracked ? Gold : Ink));
-		Text(It.Label, PX + 38.f * S, Y + 6.f * S, TitleC, Medium, 0.95f * S);
-		Text(StatusLine(*K), PX + 38.f * S, Y + 34.f * S, Dim, Small, 1.0f * S);
-		if (bTracked)
-		{
-			const FString Tag = TEXT("TRACKED");
-			const float TagW = TextWidth(Tag, Small, 0.95f * S);
-			DrawRect(WithAlpha(Gold, 0.18f + 0.1f * Pulse), PX + PW - TagW - 10.f * S, Y + 34.f * S, TagW + 10.f * S, 20.f * S);
-			Text(Tag, PX + PW - TagW - 5.f * S, Y + 35.f * S, Gold, Small, 0.95f * S);
-		}
+		const FString Status = K != nullptr ? (bTracked ? TEXT("Tracked  •  ") + StatusLine(*K) : StatusLine(*K))
+			: (B->bCheckpoint ? TEXT("Checkpoint") : (B->bLit ? TEXT("Fast travel") : TEXT("Unlit")));
+		Text(It.Label, PX + 32.f * S, Y + 2.f * S, TitleC, Medium, 0.9f * S);
+		Text(Status, PX + 32.f * S, Y + 25.f * S, Dim, Small, 0.95f * S);
 		if (bBoxes && It.bEnabled) { AddHitBox(FVector2D(PX - 12.f * S, Y), FVector2D(PW + 24.f * S, RH), Box(TEXT("I"), I), true, 1); }
 		Y += RowH;
 	}
+	if (First > 0) { Text(TEXT("▲"), PX + PW - 8.f * S, Y0 + 18.f * S, Dim, Small, S); }
+	if (Last < Items.Num()) { Text(TEXT("▼"), PX + PW - 8.f * S, Y - 20.f * S, Dim, Small, S); }
 	if (const FHWMenuItem* Sel = M.GetSelectedItem())
 	{
 		TArray<FString> Lines;
@@ -1900,7 +1917,7 @@ void AHWHUD::DrawMapMenu(AHWPlayerController* PC, const FHWMenu& M)
 	struct FLegendRow { int32 Kind; const TCHAR* What; };
 	const FLegendRow Legend[] = {
 		{ 0, TEXT("You: the way you face (the wedge: your view)") }, { 1, TEXT("Keeper - open") }, { 2, TEXT("Keeper - sealed until the others fall") },
-		{ 3, TEXT("Keeper - cleared") }, { 4, TEXT("The tracked keeper") }, { 5, TEXT("Bell - rung (ringed: the last you rang)") }, { 6, TEXT("Bell - not yet rung") },
+		{ 3, TEXT("Keeper - cleared") }, { 4, TEXT("The tracked keeper") }, { 5, TEXT("Bell - unlocked (ringed: your checkpoint)") }, { 6, TEXT("Bell - not yet rung") },
 		{ 7, TEXT("Path and plazas") },
 	};
 	const float LegendRowH = 25.f * S;
