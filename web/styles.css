@@ -249,6 +249,12 @@ code { font: .86em/1.4 var(--mono); background: rgba(232, 224, 207, .06); border
 @media (max-width: 980px) { .cols > * { grid-column: 1 / -1; } }
 .grid { display: grid; gap: 24px; }
 .grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.campaign-preview .kicker { margin: 12px 0 0; }
+.campaign-preview figure { margin: 0; min-width: 0; }
+.campaign-preview img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.campaign-preview figcaption { padding-top: 10px; color: var(--bone-dim); }
+.campaign-preview > .sec-sub { margin-inline: 0; font-size: .9rem; }
+.live-stats { min-height: 7rem; }
 .grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
 .grid-4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 .gap { margin-top: 28px; }

@@ -1,6 +1,6 @@
 // DittoAI site - #/ : the hero, the READ banner, the live numbers, the two walks, the three keepers, how it learns.
 
-import { h, raw, EMBLEMS, countUp, pct, int, bar } from "../ui.js";
+import { h, raw, EMBLEMS, countUp, pct, int, bar, hydrate } from "../ui.js";
 import { KEEPERS, worldStats } from "../model.js";
 
 export const loadingText = "The bells are ringing in the valley…";
@@ -24,17 +24,37 @@ const ICONS = {
 	forget: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="24" cy="24" r="19" stroke-dasharray="3 5"/><path d="M16 16 L32 32 M32 16 L16 32"/></svg>`,
 };
 
-export async function view({ backend, config, onLeave }) {
-	let world = null, poolError = null;
+function renderWorldStats(world) {
+	return h`<div class="stats-grid">
+		<div class="stat"><div class="k">Walkers</div><div class="v">${countUp(world.walkers)}</div></div>
+		<div class="stat"><div class="k">Duels fought</div><div class="v">${countUp(world.fights)}</div></div>
+		<div class="stat stone"><div class="k">Keepers felled</div><div class="v">${countUp(world.wins)}</div><div class="stat-note">${pct(world.winRate)} of duels</div></div>
+		<div class="stat"><div class="k">Parries that land</div><div class="v">${countUp(world.parryRate || 0, "pct")}</div><div class="stat-note">${int(world.parried)} of ${int(world.parryN)} · parries made with the assist ring count too</div></div>
+		<div class="stat accent"><div class="k">Answers it called</div><div class="v">${countUp(world.readAcc || 0, "pct")}</div><div class="stat-note">${int(world.correct)} of ${int(world.predictions)} predictions</div></div>
+		<div class="stat accent"><div class="k">READs landed</div><div class="v">${countUp(world.reads)}</div></div>
+	</div>`;
+}
+
+async function loadWorldStats(root, backend, isCurrent) {
+	const region = root.querySelector("#live-stats");
 	try {
-		const pool = await backend.getPool();
-		world = worldStats(pool.players);
-	} catch (e) {
-		poolError = e;
+		const { players } = await backend.getPool();
+		if (!isCurrent()) return;
+		const world = worldStats(players);
+		region.innerHTML = renderWorldStats(world).__raw;
+		hydrate(region);
+		for (const row of root.querySelectorAll("[data-keeper-record]")) {
+			const { fights, wins } = world.keepers[row.dataset.keeperRecord];
+			row.textContent = fights ? `${pct(wins / fights)} of ${int(fights)} duels` : "No recorded duels";
+		}
+	} catch {
+		if (!isCurrent()) return;
+		region.textContent = "Live duel stats are temporarily unavailable.";
 	}
-	// Always via the Download page: it carries the install steps (a GitHub release comes in parts).
-	const dl = h`<a class="btn" href="#/download">${config.downloadUrl || config.itchUrl ? "Play free on Windows" : "Download the game"}</a>`;
-	const k = (key) => (world ? world.keepers[key] : { fights: 0, wins: 0 });
+}
+
+export function view({ backend, config, onLeave, isCurrent }) {
+	const dl = h`<a class="btn" href="#/download">${config.downloadUrl || config.itchUrl ? "Get the free combat prototype" : "View download options"}</a>`;
 
 	const html = h`
 	<section class="hero" aria-labelledby="hero-title">
@@ -44,7 +64,7 @@ export async function view({ backend, config, onLeave }) {
 			<p class="hero-kicker">Reinforcement-learning boss combat</p>
 			<h1 class="hero-title" id="hero-title">DittoAI</h1>
 			<p class="hero-tag"><span class="dash">—</span> a boss that learns you <span class="dash">—</span></p>
-			<p class="hero-sub">It watches how you fight. It learns your habits. Then it throws the counter.</p>
+			<p class="hero-sub">Face three keepers in a free Windows combat prototype. In Adaptive AI, they learn your habits and use them against you.</p>
 			<div class="btn-row">${dl}<a class="btn ghost" href="#/me">What did it learn about me?</a></div>
 			<p class="hero-note">Free · Windows 10/11 · anonymous stats for research, resettable here</p>
 		</div>
@@ -52,6 +72,25 @@ export async function view({ backend, config, onLeave }) {
 	</section>
 
 	<div class="wrap">
+		<section class="section campaign-preview" aria-labelledby="campaign-h">
+			<header class="sec-head">
+				<h2 class="sec-title" id="campaign-h">The Last <em>Bell</em></h2>
+				<p class="kicker ember">Campaign in development</p>
+				<p class="sec-sub">Courier Maren Vale returns to a flooded valley. Bell mechanic Tavi Reed helps her recover the old warnings and uncover what happened when her last order reached the gates.</p>
+			</header>
+			<div class="grid grid-2">
+				<figure>
+					<img src="assets/campaign-valley.webp" alt="Maren stands on the trail below the Ashen Gate ruins" width="1100" height="619" loading="lazy" decoding="async">
+					<figcaption>Maren Vale at Ashen Gate</figcaption>
+				</figure>
+				<figure>
+					<img src="assets/campaign-crossroads.webp" alt="Maren speaks with bell mechanic Tavi Reed at the Crossroads" width="1100" height="619" loading="lazy" decoding="async">
+					<figcaption>Meeting Tavi Reed at the Crossroads</figcaption>
+				</figure>
+			</div>
+			<p class="sec-sub">In-game screenshots from the development build. The Windows download is the combat prototype.</p>
+		</section>
+
 		<section class="section split" aria-labelledby="int-h">
 			<div class="intercept-copy reveal">
 				<p class="kicker ember">§ 01 · Intercepted</p>
@@ -77,14 +116,7 @@ export async function view({ backend, config, onLeave }) {
 				<p class="kicker ember"><span class="live-dot" aria-hidden="true"></span>§ 02 · Live from the valley</p>
 				<h2 class="sec-title" id="live-h">Every duel is <em>filed</em>.</h2>
 			</header>
-			${world ? h`<div class="stats-grid reveal">
-				<div class="stat"><div class="k">Walkers</div><div class="v">${countUp(world.walkers)}</div></div>
-				<div class="stat"><div class="k">Duels fought</div><div class="v">${countUp(world.fights)}</div></div>
-				<div class="stat stone"><div class="k">Keepers felled</div><div class="v">${countUp(world.wins)}</div><div class="stat-note">${pct(world.winRate)} of duels</div></div>
-				<div class="stat"><div class="k">Parries that land</div><div class="v">${countUp(world.parryRate || 0, "pct")}</div><div class="stat-note">${int(world.parried)} of ${int(world.parryN)} · parries made with the assist ring count too</div></div>
-				<div class="stat accent"><div class="k">Answers it called</div><div class="v">${countUp(world.readAcc || 0, "pct")}</div><div class="stat-note">${int(world.correct)} of ${int(world.predictions)} predictions</div></div>
-				<div class="stat accent"><div class="k">READs landed</div><div class="v">${countUp(world.reads)}</div></div>
-			</div>` : h`<p class="block center muted">The live numbers are not reachable right now (${poolError ? poolError.message : ""}).</p>`}
+			<div class="live-stats" id="live-stats"><p class="block center muted">Loading live duel stats…</p></div>
 		</section>
 
 		<section class="section" aria-labelledby="walk-h">
@@ -132,18 +164,15 @@ export async function view({ backend, config, onLeave }) {
 				during training gave each its own way of winning.</p>
 			</header>
 			<div class="grid grid-3">
-				${KEEPERS.map((kp) => {
-					const rec = k(kp.key);
-					return h`<article class="feature keeper ${kp.key} reveal">
+				${KEEPERS.map((kp) => h`<article class="feature keeper ${kp.key} reveal">
 						${raw(EMBLEMS[kp.key]())}
 						<div class="style">${kp.style}</div>
 						<h3>${kp.name}</h3>
 						<p class="look">${kp.look}</p>
 						<p>${kp.blurb}</p>
 						<div class="k-stat"><span>In testing</span><span><b>${kp.evalStat[0]}</b> ${kp.evalStat[1]}</span></div>
-						<div class="k-stat"><span>Walkers beat it</span><span><b>${rec.fights ? pct(rec.wins / rec.fights) : "—"}</b> of ${int(rec.fights)} duels</span></div>
-					</article>`;
-				})}
+						<div class="k-stat"><span>Player win rate</span><span data-keeper-record="${kp.key}">—</span></div>
+					</article>`)}
 			</div>
 		</section>
 
@@ -183,6 +212,7 @@ export async function view({ backend, config, onLeave }) {
 		title: null,
 		html,
 		mount(root) {
+			void loadWorldStats(root, backend, isCurrent);
 			const el = root.querySelector("#read-banner");
 			if (!el || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
 			let i = 0;
