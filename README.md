@@ -22,6 +22,8 @@ engineering contract), [PLAN.md](PLAN.md) (the combat spec). Theme research: [Ph
 
 See [the project review](PROJECT_REVIEW.md) for the game architecture, shipped training settings, and prioritized fixes.
 
+The campaign [production checklist](PRODUCTION_CHECKLIST.md) covers the full game plan. Read the [story treatment](STORY.md) and the [free-first asset requirements](ASSET_REQUIREMENTS.md) for the campaign and acquisition details.
+
 ## Play
 
 | | |
