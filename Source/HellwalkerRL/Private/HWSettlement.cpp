@@ -18,7 +18,6 @@
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
-#include "Materials/MaterialInterface.h"
 
 namespace
 {
@@ -223,10 +222,6 @@ void AHWOpenWorld::BuildDistrict(const AHWShrine& Shrine)
 	UStaticMesh* House[] = { KitMesh(TEXT("Houses/SM_house_01")), KitMesh(TEXT("Houses/SM_house_14")), KitMesh(TEXT("Houses/SM_house_19")) };
 	UStaticMesh* Crates = KitMesh(TEXT("Crates/SM_crates_group_"));
 	UStaticMesh* Awning = KitMesh(TEXT("Fabric/SM_fabric_cover_02"));
-	UMaterialInterface* RoofTiles = LoadObject<UMaterialInterface>(nullptr,
-		TEXT("/Game/TheLightHouseOfNoReturn/Materials/MI_Roof_Tiles_01.MI_Roof_Tiles_01"));
-	UMaterialInterface* BridgeWood = LoadObject<UMaterialInterface>(nullptr,
-		TEXT("/Game/TheLightHouseOfNoReturn/Materials/MI_Wooden_Plank_01.MI_Wooden_Plank_01"));
 
 	// The street is clear through the middle. Doors face the street and both roofs have a climbable service side.
 	TArray<FVector, TInlineAllocator<2>> BridgeEnds;
@@ -300,8 +295,20 @@ void AHWOpenWorld::BuildDistrict(const AHWShrine& Shrine)
 		Beam(-285, -Bank * 330, 126, 2.9, .24, 2.72, Masonry);
 		Beam(285, -Bank * 330, 126, 2.9, .24, 2.72, Masonry);
 		Beam(0, -Bank * 330, 251, 2.75, .30, .22, Record.Trim);
-		UStaticMeshComponent* Roof = Beam(0, 0, 273, 9.1, 7.4, .26, Slate);
-		if (RoofTiles != nullptr) { Roof->SetMaterial(0, RoofTiles); }
+		Beam(0, 0, 273, 9.1, 7.4, .26, Slate);
+		for (int32 Row = 0; Row < 8; ++Row)
+		{
+			const double Across = -320.0 + Row * 91.0;
+			const FLinearColor Course = FMath::Lerp(Slate, Masonry, Row % 2 == 0 ? .15f : .29f);
+			HWBuild::Part(this, Root, HWBuild::Cube(), Ground + Side * Across + FVector(0.f, 0.f, 286.5f),
+				FVector(8.93f, .883f, .022f), Facing, Course, false, .94f);
+			for (const double Along : {-300.0, -120.0, 60.0, 240.0})
+			{
+				const double Stagger = Row % 2 == 0 ? 0.0 : 90.0;
+				HWBuild::Part(this, Root, HWBuild::Cube(), Ground + Road * (Along + Stagger) + Side * Across + FVector(0.f, 0.f, 287.8f),
+					FVector(.022f, .88f, .009f), Facing, Slate * .6f, false, .97f);
+			}
+		}
 		BridgeEnds.Add(Ground - Road * 165.f - Side * (Bank * 293.f) + FVector(0.f, 0.f, 286.f));
 		UStaticMeshComponent* Step = Beam(275, Bank * 527, 26, 2.45, 1.2, .78, Timber);
 		UStaticMeshComponent* Ledge = Beam(275, Bank * 427, 67, 2.45, 1.0, 1.64, Masonry);
@@ -383,13 +390,13 @@ void AHWOpenWorld::BuildDistrict(const AHWShrine& Shrine)
 	const FVector BridgeMid = (BridgeEnds[0] + BridgeEnds[1]) * .5f;
 	const FVector BeamScale(BridgeLength / 100.f, 1.86f, .18f);
 	HWBuild::Part(this, Root, HWBuild::Cube(), BridgeMid - BridgeUp * 9.f, BeamScale, BridgeSlope, Timber, true);
-	constexpr int32 DeckSections = 8;
+	constexpr int32 DeckSections = 32;
 	for (int32 Index = 0; Index < DeckSections; ++Index)
 	{
 		const double Along = (Index + .5) / DeckSections;
-		UStaticMeshComponent* Deck = HWBuild::Part(this, Root, HWBuild::Cube(), BridgeEnds[0] + BridgeRun * Along + BridgeUp * 1.0,
-			FVector(BeamScale.X / DeckSections - .035f, BeamScale.Y, .04f), BridgeSlope, Timber, false);
-		if (BridgeWood != nullptr) { Deck->SetMaterial(0, BridgeWood); }
+		const FLinearColor Plank = FMath::Lerp(Timber, Masonry, (Index % 5) * .105f);
+		HWBuild::Part(this, Root, HWBuild::Cube(), BridgeEnds[0] + BridgeRun * Along + BridgeUp * 1.0,
+			FVector(BeamScale.X / DeckSections - .028f, BeamScale.Y, .04f), BridgeSlope, Plank, false, .92f);
 	}
 	for (const float Edge : {-1.f, 1.f})
 	{
