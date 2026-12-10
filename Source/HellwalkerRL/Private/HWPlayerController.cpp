@@ -138,6 +138,11 @@ void AHWPlayerController::BuildInput()
 	Context = NewObject<UInputMappingContext>(this, TEXT("IMC_Hellwalker"));
 
 	IA_Interact = MakeAction(TEXT("IA_HWInteract"), EInputActionValueType::Boolean);
+	IA_StreetLight = MakeAction(TEXT("IA_StreetLight"), EInputActionValueType::Boolean);
+	IA_StreetHeavy = MakeAction(TEXT("IA_StreetHeavy"), EInputActionValueType::Boolean);
+	IA_StreetParry = MakeAction(TEXT("IA_StreetParry"), EInputActionValueType::Boolean);
+	IA_CallTavi = MakeAction(TEXT("IA_CallTavi"), EInputActionValueType::Boolean);
+	IA_CallBracken = MakeAction(TEXT("IA_CallBracken"), EInputActionValueType::Boolean);
 	IA_Map = MakeAction(TEXT("IA_HWMap"), EInputActionValueType::Boolean);
 	IA_Choice1 = MakeAction(TEXT("IA_HWChoice1"), EInputActionValueType::Boolean);
 	IA_Choice2 = MakeAction(TEXT("IA_HWChoice2"), EInputActionValueType::Boolean);
@@ -221,6 +226,16 @@ void AHWPlayerController::MapContexts()
 	ExploreContext->UnmapAll();
 	ExploreContext->MapKey(IA_Interact, Key(EHWBind::Interact));
 	ExploreContext->MapKey(IA_Interact, Pad(EHWBind::Interact)); // = E; GASP's own interact, which needs another sandbox character
+	ExploreContext->MapKey(IA_StreetLight, EKeys::LeftMouseButton);
+	ExploreContext->MapKey(IA_StreetLight, EKeys::Gamepad_FaceButton_Left);
+	ExploreContext->MapKey(IA_StreetHeavy, EKeys::F);
+	ExploreContext->MapKey(IA_StreetHeavy, EKeys::Gamepad_RightTrigger);
+	ExploreContext->MapKey(IA_StreetParry, EKeys::Q);
+	ExploreContext->MapKey(IA_StreetParry, EKeys::Gamepad_LeftTrigger);
+	ExploreContext->MapKey(IA_CallTavi, EKeys::T);
+	ExploreContext->MapKey(IA_CallTavi, EKeys::Gamepad_DPad_Down);
+	ExploreContext->MapKey(IA_CallBracken, EKeys::H);
+	ExploreContext->MapKey(IA_CallBracken, EKeys::Gamepad_DPad_Right);
 	// The map: M and D-pad left shadow the sample's "next visual override" and "next pawn" (they would undress Soul).
 	ExploreContext->MapKey(IA_Map, Key(EHWBind::Map));
 	ExploreContext->MapKey(IA_Map, Pad(EHWBind::Map));
@@ -230,7 +245,7 @@ void AHWPlayerController::MapContexts()
 		TPair<UInputAction*, EHWBind>(IA_Help, EHWBind::Help), TPair<UInputAction*, EHWBind>(IA_Notebook, EHWBind::Notebook) })
 	{
 		ExploreContext->MapKey(P.Key, Key(P.Value));
-		ExploreContext->MapKey(P.Key, Pad(P.Value));
+		if (P.Value != EHWBind::Notebook) { ExploreContext->MapKey(P.Key, Pad(P.Value)); }
 	}
 	ExploreContext->MapKey(IA_Pause, EKeys::Escape);
 
@@ -307,6 +322,11 @@ void AHWPlayerController::SetupInputComponent()
 	EIC->BindAction(IA_Pause, ETriggerEvent::Started, this, &AHWPlayerController::OnPause);
 	EIC->BindAction(IA_Notebook, ETriggerEvent::Started, this, &AHWPlayerController::OnNotebook);
 	EIC->BindAction(IA_Interact, ETriggerEvent::Started, this, &AHWPlayerController::OnInteract);
+	EIC->BindAction(IA_StreetLight, ETriggerEvent::Started, this, &AHWPlayerController::OnStreetLight);
+	EIC->BindAction(IA_StreetHeavy, ETriggerEvent::Started, this, &AHWPlayerController::OnStreetHeavy);
+	EIC->BindAction(IA_StreetParry, ETriggerEvent::Started, this, &AHWPlayerController::OnStreetParry);
+	EIC->BindAction(IA_CallTavi, ETriggerEvent::Started, this, &AHWPlayerController::OnCallTavi);
+	EIC->BindAction(IA_CallBracken, ETriggerEvent::Started, this, &AHWPlayerController::OnCallBracken);
 	EIC->BindAction(IA_Map, ETriggerEvent::Started, this, &AHWPlayerController::OnMap);
 	EIC->BindAction(IA_Choice1, ETriggerEvent::Started, this, &AHWPlayerController::OnChoice, 1);
 	EIC->BindAction(IA_Choice2, ETriggerEvent::Started, this, &AHWPlayerController::OnChoice, 2);
@@ -399,6 +419,31 @@ void AHWPlayerController::OnUnPossess()
 void AHWPlayerController::OnInteract()
 {
 	if (AHWOpenWorldGameMode* GM = GetWorld()->GetAuthGameMode<AHWOpenWorldGameMode>()) { GM->Interact(); }
+}
+
+void AHWPlayerController::OnStreetLight()
+{
+	if (AHWOpenWorldGameMode* GM = GetWorld()->GetAuthGameMode<AHWOpenWorldGameMode>()) { GM->StartStreetAttack(false); }
+}
+
+void AHWPlayerController::OnStreetHeavy()
+{
+	if (AHWOpenWorldGameMode* GM = GetWorld()->GetAuthGameMode<AHWOpenWorldGameMode>()) { GM->StartStreetAttack(true); }
+}
+
+void AHWPlayerController::OnStreetParry()
+{
+	if (AHWOpenWorldGameMode* GM = GetWorld()->GetAuthGameMode<AHWOpenWorldGameMode>()) { GM->StreetParry(); }
+}
+
+void AHWPlayerController::OnCallTavi()
+{
+	if (AHWOpenWorldGameMode* GM = GetWorld()->GetAuthGameMode<AHWOpenWorldGameMode>()) { GM->CallTavi(); }
+}
+
+void AHWPlayerController::OnCallBracken()
+{
+	if (AHWOpenWorldGameMode* GM = GetWorld()->GetAuthGameMode<AHWOpenWorldGameMode>()) { GM->CallBracken(); }
 }
 
 void AHWPlayerController::OnChoice(int32 Choice)

@@ -139,6 +139,11 @@ private:
 	void OnNotebook();
 	void OnMap();
 	void OnInteract();
+	void OnStreetLight();
+	void OnStreetHeavy();
+	void OnStreetParry();
+	void OnCallTavi();
+	void OnCallBracken();
 	/** The title's / an ending's mode keys: 1 = a new walk in Normal, 2 = in Adaptive AI. */
 	void OnChoice(int32 Choice);
 	/** COMBAT or EXPLORE mappings for the current pawn (+ MENU while a menu is open). */
@@ -211,6 +216,11 @@ private:
 	UPROPERTY() TObjectPtr<UInputMappingContext> ExploreContext;
 	UPROPERTY() TObjectPtr<UInputMappingContext> RideContext;
 	UPROPERTY() TObjectPtr<UInputAction> IA_Interact;
+	UPROPERTY() TObjectPtr<UInputAction> IA_StreetLight;
+	UPROPERTY() TObjectPtr<UInputAction> IA_StreetHeavy;
+	UPROPERTY() TObjectPtr<UInputAction> IA_StreetParry;
+	UPROPERTY() TObjectPtr<UInputAction> IA_CallTavi;
+	UPROPERTY() TObjectPtr<UInputAction> IA_CallBracken;
 	UPROPERTY() TObjectPtr<UInputAction> IA_Map;
 	UPROPERTY() TObjectPtr<UInputAction> IA_Choice1;
 	UPROPERTY() TObjectPtr<UInputAction> IA_Choice2;

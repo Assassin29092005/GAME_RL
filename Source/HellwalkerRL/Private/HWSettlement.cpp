@@ -17,6 +17,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
 
 namespace
 {
@@ -221,8 +223,14 @@ void AHWOpenWorld::BuildDistrict(const AHWShrine& Shrine)
 	UStaticMesh* House[] = { KitMesh(TEXT("Houses/SM_house_01")), KitMesh(TEXT("Houses/SM_house_14")), KitMesh(TEXT("Houses/SM_house_19")) };
 	UStaticMesh* Crates = KitMesh(TEXT("Crates/SM_crates_group_"));
 	UStaticMesh* Awning = KitMesh(TEXT("Fabric/SM_fabric_cover_02"));
+	UMaterialInterface* RoofTiles = LoadObject<UMaterialInterface>(nullptr,
+		TEXT("/Game/TheLightHouseOfNoReturn/Materials/MI_Roof_Tiles_01.MI_Roof_Tiles_01"));
+	UMaterialInterface* BridgeWood = LoadObject<UMaterialInterface>(nullptr,
+		TEXT("/Game/TheLightHouseOfNoReturn/Materials/MI_Wooden_Plank_01.MI_Wooden_Plank_01"));
 
 	// The street is clear through the middle. Doors face the street and both roofs have a climbable service side.
+	TArray<FVector, TInlineAllocator<2>> BridgeEnds;
+	UClass* Traversable = LoadClass<AActor>(nullptr, TEXT("/Game/Levels/LevelPrototyping/LevelBlock_Traversable.LevelBlock_Traversable_C"));
 	for (const int32 Bank : { -1, 1 })
 	{
 		const FVector Site = Shrine.ExitPoint() + Road * 1850.f + Side * (Bank * 1250.f);
@@ -292,9 +300,31 @@ void AHWOpenWorld::BuildDistrict(const AHWShrine& Shrine)
 		Beam(-285, -Bank * 330, 126, 2.9, .24, 2.72, Masonry);
 		Beam(285, -Bank * 330, 126, 2.9, .24, 2.72, Masonry);
 		Beam(0, -Bank * 330, 251, 2.75, .30, .22, Record.Trim);
-		Beam(0, 0, 273, 9.1, 7.4, .26, Slate);
-		Beam(275, Bank * 527, 26, 2.45, 1.2, .78, Timber);
-		Beam(275, Bank * 427, 67, 2.45, 1.0, 1.64, Masonry);
+		UStaticMeshComponent* Roof = Beam(0, 0, 273, 9.1, 7.4, .26, Slate);
+		if (RoofTiles != nullptr) { Roof->SetMaterial(0, RoofTiles); }
+		BridgeEnds.Add(Ground - Road * 165.f - Side * (Bank * 293.f) + FVector(0.f, 0.f, 286.f));
+		UStaticMeshComponent* Step = Beam(275, Bank * 527, 26, 2.45, 1.2, .78, Timber);
+		UStaticMeshComponent* Ledge = Beam(275, Bank * 427, 67, 2.45, 1.0, 1.64, Masonry);
+		const auto AddTraversal = [&](UStaticMeshComponent* Surface, const FVector& Scale, const FVector& Where)
+		{
+			if (Traversable == nullptr) { return; }
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			AActor* Block = GetWorld()->SpawnActor<AActor>(Traversable, Where, Facing, Params);
+			if (Block == nullptr) { return; }
+			Block->SetActorScale3D(Scale);
+			FVector Centre;
+			FVector Extent;
+			Block->GetActorBounds(false, Centre, Extent);
+			Block->AddActorWorldOffset(FVector(Where.X - Centre.X, Where.Y - Centre.Y, Where.Z - Centre.Z + Extent.Z));
+			Block->SetActorHiddenInGame(true);
+			Surface->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			RuinActors.Add(Block);
+		};
+		AddTraversal(Step, FVector(2.45, 1.2, .78), Ground + Road * 275.f + Side * (Bank * 527.f) - FVector(0.f, 0.f, 13.f));
+		AddTraversal(Ledge, FVector(2.45, 1.0, 1.64), Ground + Road * 275.f + Side * (Bank * 427.f) - FVector(0.f, 0.f, 15.f));
+		UStaticMeshComponent* Lip = Beam(275, Bank * 345, 229, 2.45, .66, 1.14, Masonry);
+		AddTraversal(Lip, FVector(2.45, .66, 1.14), Ground + Road * 275.f + Side * (Bank * 345.f) + FVector(0.f, 0.f, 172.f));
 		Beam(-160, Bank * 155, 51, 1.55, 1.1, 1.0, Timber);
 		Beam(275, Bank * 427, 147, 2.25, .78, .04, Record.Trim)->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Beam(275, Bank * 341, 287, 2.25, .18, .04, Record.Trim)->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -343,6 +373,32 @@ void AHWOpenWorld::BuildDistrict(const AHWShrine& Shrine)
 			Beam(-160, Bank * 155, 105, .64, .5, .11, FLinearColor(0.85f, 0.63f, 0.36f));
 			DistrictRecords.Add({FName(Record.Id), Ground - Road * 30.f + Side * (Bank * 90.f),
 				FString(Record.Title), FString(Record.Text), Shrine.ShrineIndex});
+		}
+	}
+	const FVector BridgeRun = BridgeEnds[1] - BridgeEnds[0];
+	const float BridgeLength = BridgeRun.Size();
+	const FRotator BridgeSlope = BridgeRun.Rotation();
+	const FVector BridgeUp = FRotationMatrix(BridgeSlope).GetUnitAxis(EAxis::Z);
+	const FVector BridgeRight = FRotationMatrix(BridgeSlope).GetUnitAxis(EAxis::Y);
+	const FVector BridgeMid = (BridgeEnds[0] + BridgeEnds[1]) * .5f;
+	const FVector BeamScale(BridgeLength / 100.f, 1.86f, .18f);
+	HWBuild::Part(this, Root, HWBuild::Cube(), BridgeMid - BridgeUp * 9.f, BeamScale, BridgeSlope, Timber, true);
+	constexpr int32 DeckSections = 8;
+	for (int32 Index = 0; Index < DeckSections; ++Index)
+	{
+		const double Along = (Index + .5) / DeckSections;
+		UStaticMeshComponent* Deck = HWBuild::Part(this, Root, HWBuild::Cube(), BridgeEnds[0] + BridgeRun * Along + BridgeUp * 1.0,
+			FVector(BeamScale.X / DeckSections - .035f, BeamScale.Y, .04f), BridgeSlope, Timber, false);
+		if (BridgeWood != nullptr) { Deck->SetMaterial(0, BridgeWood); }
+	}
+	for (const float Edge : {-1.f, 1.f})
+	{
+		HWBuild::Part(this, Root, HWBuild::Cube(), BridgeMid + BridgeRight * (Edge * 96.f) + BridgeUp * 18.f,
+			FVector(BeamScale.X, .09f, .34f), BridgeSlope, Record.Trim, true);
+		for (const float Along : {-.4f, -.2f, 0.f, .2f, .4f})
+		{
+			HWBuild::Part(this, Root, HWBuild::Cube(), BridgeMid + BridgeRun * Along + BridgeRight * (Edge * 104.f) + BridgeUp * 23.f,
+				FVector(.18f, .18f, .85f), BridgeSlope, Timber, false);
 		}
 	}
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(House); ++Index)

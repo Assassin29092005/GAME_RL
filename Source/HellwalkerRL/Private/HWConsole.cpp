@@ -8,6 +8,7 @@
 #include "HWCharacterBase.h"
 #include "HWBracken.h"
 #include "HWOpenWorldGameMode.h"
+#include "HWPatrolGuard.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "Camera/CameraActor.h"
@@ -283,6 +284,29 @@ namespace
 			}
 		}));
 
+#if !UE_BUILD_SHIPPING
+	FAutoConsoleCommandWithWorldAndArgs GHWApproachPatrol(
+		TEXT("hw.ApproachPatrol"),
+		TEXT("hw.ApproachPatrol [index] - stand within sword reach of a street patrol guard."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			APlayerController* PC = World != nullptr ? World->GetFirstPlayerController() : nullptr;
+			APawn* Player = PC != nullptr ? PC->GetPawn() : nullptr;
+			if (Player == nullptr) { return; }
+			int32 Index = Args.IsEmpty() ? 0 : FCString::Atoi(*Args[0]);
+			for (TActorIterator<AHWPatrolGuard> Guard(World); Guard; ++Guard)
+			{
+				if (Index-- != 0) { continue; }
+				const FVector At = Guard->GetActorLocation();
+				const FVector Direction = Guard->GetActorForwardVector().GetSafeNormal2D();
+				const FRotator Face = (-Direction).Rotation();
+				HWBuild::TeleportPawn(Player, At + Direction * 147.f, Face.Yaw);
+				PC->SetControlRotation(FRotator(-10.f, Face.Yaw, 0.f));
+				break;
+			}
+		}));
+#endif
+
 	FAutoConsoleCommandWithWorldAndArgs GHWHelp(
 		TEXT("hw.Help"),
 		TEXT("hw.Help - toggle the controls panel (F1)."),
@@ -300,10 +324,14 @@ namespace
 		{
 			if (Args.Num() < 1) { return; }
 			const FString Name = Args[0];
-			const AHWPlayerController* Controller = World != nullptr ? Cast<AHWPlayerController>(World->GetFirstPlayerController()) : nullptr;
+			AHWPlayerController* Controller = World != nullptr ? Cast<AHWPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			const bool bRiding = Name == TEXT("IA_Move") && Controller != nullptr && Cast<AHWBracken>(Controller->GetPawn()) != nullptr;
-			UInputAction* Action = bRiding ? Controller->GetMoveAction()
-				: LoadObject<UInputAction>(nullptr, *FString::Printf(TEXT("/Game/Input/%s.%s"), *Name, *Name));
+			UInputAction* Action = bRiding ? Controller->GetMoveAction() : nullptr;
+			if (Action == nullptr && Controller != nullptr && (Name.StartsWith(TEXT("IA_Street")) || Name.StartsWith(TEXT("IA_Call"))))
+			{
+				Action = FindObjectFast<UInputAction>(Controller, FName(*Name));
+			}
+			if (Action == nullptr) { Action = LoadObject<UInputAction>(nullptr, *FString::Printf(TEXT("/Game/Input/%s.%s"), *Name, *Name)); }
 			if (Action == nullptr) { UE_LOG(LogHellwalkerRL, Warning, TEXT("hw.Hold: no /Game/Input/%s"), *Name); return; }
 			const float Seconds = Args.Num() > 1 ? FCString::Atof(*Args[1]) : 0.1f;
 			const bool bAxis = Args.Num() > 3;

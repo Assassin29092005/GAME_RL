@@ -296,6 +296,11 @@ void AHWPlayerController::BuildMenuPage(EHWMenuPage Page, EHWSettingsTab Tab, in
 		};
 		Fixed(TEXT("Move"), TEXT("W A S D"), TEXT("left stick"), TEXT("Movement stays on W A S D and the left stick."));
 		Fixed(TEXT("Look"), TEXT("Mouse"), TEXT("right stick"), TEXT("The lock-on owns the camera in a duel."));
+		Fixed(TEXT("Street light attack"), TEXT("LMB"), TEXT("X"), TEXT("Slash while exploring on foot."));
+		Fixed(TEXT("Street heavy attack"), TEXT("F"), TEXT("RT"), TEXT("A slower, stronger slash."));
+		Fixed(TEXT("Street parry"), TEXT("Q"), TEXT("LT"), TEXT("Face the guard and time it just before the strike."));
+		Fixed(TEXT("Call Tavi"), TEXT("T"), TEXT("D-pad down"), TEXT("Available after meeting Tavi at the Crossroads."));
+		Fixed(TEXT("Call Bracken"), TEXT("H"), TEXT("D-pad right"), TEXT("Available after defeating the Iron Warden."));
 		Fixed(TEXT("Menu / back"), TEXT("Esc"), TEXT("Start / B"), TEXT("Esc and Start always open the menu; Esc and B go back."));
 		Fixed(TEXT("Choose mode (title, arena)"), TEXT("1 / 2"), TEXT("D-pad left / right"), TEXT("1 / 2 pick the mode: a new walk at the title (named there), a fight on the arena's start screen (named there)."));
 		return;

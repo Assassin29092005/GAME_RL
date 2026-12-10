@@ -36,6 +36,7 @@
 - [ ] Give the companion a finished visible face and outfit. Implement follow, wait, contextual hints, short conversations, route catch-up, and authored positions at major scenes. Use navigation links or authored rendezvous around rooftop routes.
   - [x] Place Tavi at the Crossroads using the skinned male rig, an idle animation, and a first conversation remembered by the save.
   - [x] Exercise the first conversation, wait and follow commands in a Normal campaign flow check.
+  - [x] Verify that Tavi answers the call after the first meeting. Verify that Bracken answers after the Iron Warden and can then be mounted and dismounted.
   - [ ] Playtest Tavi around interiors, slopes and rooftop shortcuts. Tune gait and rendezvous positions, and author the major cutscenes.
 - [ ] Implement the first Keeper's intro, readable attack cues, defeat, retry, and progression reward. Compare scripted and adaptive behavior on the same arena and frame rules.
   - [x] Verify defeat, retry and victory transitions at the Iron Warden. Add a boss introduction and a Sluice Ward story payoff.
@@ -51,6 +52,8 @@
   - [x] Give each district paired interiors with signs, record furniture, room-specific props and a restore task. The restore task opens a physical side passage and lights the room.
   - [x] Verify that the North Stair gate blocks the same movement before restoration and lets Maren exit after the Pump Ledger task.
 - [ ] Create a modular traversal test course at production scale. Validate approach angle, ledge height, hand clearance, landing width, collision, camera clearance and recovery. Add visual markers through wear, ropes, rails and consistent ledge shapes.
+  - [x] Build a service-side ascent and an elevated crossing between two buildings in each of the three districts. Use the Game Animation Sample's traversal blocks for the steps and roof lip.
+  - [x] Use the Mover pawn's movement and jump inputs to reach the Sluice Ward roof from ground level. Verify the rise and landing in the rendered editor build.
 - [ ] Build one horse with rigged mesh, coat, mane, tack and saddle. Implement mount, dismount, walk, trot, gallop, turn, halt and parking. Give it a stable at the hub and sensible recall at exterior travel points.
   - [x] Build a Crossroads stable and give Bracken a rounded saddle and stirrups. Pose Maren over the seat and move her with the horse's gait.
   - [x] Import Quaternius's skinned CC0 horse and validate the idle, walk and gallop clips in UE's importer. Implement checkpoint recall and ground checks for dismount.
@@ -67,6 +70,9 @@
 - [ ] Complete the three boss encounters, each with its own readable silhouette, animation cues, arena and story payoff.
   - [x] Connect the Iron Warden, Glass Curator and Registrar in story order. Verify the fight transitions and the Crown Lock ending in Normal and Adaptive AI. This flow check used debug victory commands.
 - [ ] Build a small reusable set of non-boss encounters, background NPC behaviors, and three optional stories that open shortcuts or show the valley changing.
+  - [x] Add two street guards per district with pursuit, an attack warning, damage, and a return to patrol. Give Maren light attacks, heavy attacks, and parries while exploring on foot.
+  - [x] In Normal mode, verify light and heavy hits, a guard defeat, a parry, and damage to Maren without starting a shrine duel.
+  - [ ] Tune mix of encounters, guard navigation around obstacles, attack animations and reactions, and controller balance across the campaign.
   - [x] Add and verify an optional readable record in each district. These records reveal the evacuation, the conflicting orders and the unused diversion route.
 - [ ] Author dialogue triggers, subtitles, in-engine scene cameras, ambient lines and boss introductions. Record temp dialogue and test pacing before final recording.
 - [ ] Finish the campaign ending, epilogue world state and credits. Allow postgame sightseeing or boss replay from the arena.

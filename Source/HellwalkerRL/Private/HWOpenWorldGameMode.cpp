@@ -8,6 +8,7 @@
 #include "HWHUD.h"
 #include "HWMap.h"
 #include "HWOpenWorld.h"
+#include "HWPatrolGuard.h"
 #include "HWPlayerCharacter.h"
 #include "HWPlayerController.h"
 #include "HWSaveGame.h"
@@ -163,6 +164,7 @@ void AHWOpenWorldGameMode::StartPlay()
 			AHWShrine* Sh = World->SpawnActor<AHWShrine>(FVector::ZeroVector, FRotator::ZeroRotator, P);
 			Sh->Setup(S, FHWWorldGen::Shrines()[S.Index], GateDir);
 			OpenWorld->BuildDistrict(*Sh);
+			if (bSpawnAtBell) { SpawnPatrols(*Sh); }
 			Shrines.SetNum(FMath::Max(Shrines.Num(), S.Index + 1));
 			Shrines[S.Index] = Sh;
 		}
@@ -391,6 +393,8 @@ void AHWOpenWorldGameMode::DressExplorerAsSoul(APawn* Pawn)
 	Look->SetAnimInstanceClass(Retarget);
 	Look->RegisterComponent();
 	Look->PrimaryComponentTick.AddPrerequisite(Base, Base->PrimaryComponentTick);
+	StreetAnimDriver = Look;
+	StreetRetargetClass = Retarget;
 	Base->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	Base->SetVisibility(false);
 	ExplorerBody = Base;
@@ -406,6 +410,10 @@ void AHWOpenWorldGameMode::DressExplorerAsSoul(APawn* Pawn)
 void AHWOpenWorldGameMode::RetireExplorer()
 {
 	EndTaviScene();
+	RestoreExplorerPose();
+	if (IsValid(StreetSword)) { StreetSword->DestroyComponent(); }
+	StreetSword = nullptr;
+	StreetImpact = StreetCooldown = StreetParryLeft = StreetParryRecovery = StreetHurtRecovery = 0.f;
 	APlayerController* Controller = PC();
 	if (Controller == nullptr) { return; }
 	APawn* Old = Controller->GetPawn();
@@ -421,6 +429,8 @@ void AHWOpenWorldGameMode::NewGame(EHWPlayMode Mode)
 {
 	if (Mode == EHWPlayMode::SixtySixDays) { Mode = EHWPlayMode::Hellwalker; } // retired: Adaptive AI without the lives
 	Save = UHWSaveGame::NewGame(Mode);
+	StreetHealth = 100.f;
+	for (AHWPatrolGuard* Guard : Patrols) { Guard->ResetPatrol(); }
 	PickedKeeper = -1;
 	if (Bracken != nullptr) { Bracken->Destroy(); Bracken = nullptr; }
 	if (Tavi != nullptr)
@@ -433,7 +443,7 @@ void AHWOpenWorldGameMode::NewGame(EHWPlayMode Mode)
 	RefreshSites();
 	SetPhase(EHWWorldPhase::Exploring);
 	SpawnAtStart(ModeName(Mode));
-	if (bSpawnAtBell) { Banner(TEXT("THE ROAD BACK"), TEXT("Follow the old road to the Crossroads."), 5.f); }
+	if (bSpawnAtBell) { Banner(TEXT("THE ROAD BACK"), TEXT("Follow the red ledges at the Broken Tollhouse, or take the road to the Crossroads."), 6.f); }
 	UE_LOG(LogHellwalkerRL, Log, TEXT("New game: %s (%s)."), *ModeName(Mode), Mode == EHWPlayMode::Pathbreaker ? TEXT("every keeper scripted") : TEXT("the keepers learn you"));
 }
 
@@ -442,6 +452,8 @@ bool AHWOpenWorldGameMode::ContinueGame()
 	UHWSaveGame* Loaded = UHWSaveGame::LoadOrNull();
 	if (Loaded == nullptr) { return false; }
 	Save = Loaded;
+	StreetHealth = 100.f;
+	for (AHWPatrolGuard* Guard : Patrols) { Guard->ResetPatrol(); }
 	PickedKeeper = -1;
 	RefreshSites();
 	SetPhase(EHWWorldPhase::Exploring);
@@ -571,9 +583,9 @@ void AHWOpenWorldGameMode::SetTaviWalking(bool bWalking)
 	}
 }
 
-void AHWOpenWorldGameMode::PlaceTaviNear(const APawn& Pawn)
+bool AHWOpenWorldGameMode::PlaceTaviNear(const APawn& Pawn)
 {
-	if (Tavi == nullptr || Save == nullptr || !Save->bTaviFollowing) { return; }
+	if (Tavi == nullptr || Save == nullptr || !Save->bTaviFollowing) { return false; }
 	const FVector At = Pawn.GetActorLocation();
 	const FVector Forward = Pawn.GetActorForwardVector().GetSafeNormal2D();
 	const FCollisionQueryParams Query(SCENE_QUERY_STAT(TaviRendezvous), false, &Pawn);
@@ -589,8 +601,9 @@ void AHWOpenWorldGameMode::PlaceTaviNear(const APawn& Pawn)
 		Ground.Z += TaviFootOffset;
 		Tavi->SetActorLocationAndRotation(Ground, FRotator(0.f, (At - Ground).Rotation().Yaw + TaviFacingOffset, 0.f));
 		SetTaviWalking(false);
-		return;
+		return true;
 	}
+	return false;
 }
 
 void AHWOpenWorldGameMode::TickTavi(const APawn& Pawn, float DeltaSeconds)
@@ -639,24 +652,26 @@ void AHWOpenWorldGameMode::TickTavi(const APawn& Pawn, float DeltaSeconds)
 	SetTaviWalking(false);
 }
 
-void AHWOpenWorldGameMode::PlaceBrackenNear(const APawn& Pawn)
+bool AHWOpenWorldGameMode::PlaceBrackenNear(const APawn& Pawn, bool bPreferStable)
 {
-	if (!bSpawnAtBell || Save == nullptr || !Save->IsShrineCleared(0) || &Pawn == Bracken) { return; }
-	if (Bracken == nullptr && bBrackenAssetsChecked) { return; }
+	if (!bSpawnAtBell || Save == nullptr || !Save->IsShrineCleared(0) || &Pawn == Bracken) { return false; }
+	if (Bracken == nullptr && bBrackenAssetsChecked) { return false; }
 	const FVector PlayerAt = Pawn.GetActorLocation();
 	const FVector Along = Pawn.GetActorForwardVector();
 	const FVector Right = Pawn.GetActorRightVector();
 	const TOptional<FTransform>& Stable = OpenWorld->GetBrackenStable();
 	const AHWBell* Hub = Bells.IsValidIndex(1) ? Bells[1].Get() : nullptr;
-	const bool bAtHub = Stable.IsSet() && Hub != nullptr && FVector::DistSquared2D(PlayerAt, Hub->GetActorLocation()) < FMath::Square(4500.f);
+	const bool bAtHub = bPreferStable && Stable.IsSet() && Hub != nullptr && FVector::DistSquared2D(PlayerAt, Hub->GetActorLocation()) < FMath::Square(4500.f);
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(BrackenParking), false, Bracken);
 	const FVector Candidates[] = {
 		bAtHub ? Stable->GetLocation() : PlayerAt + Along * 900.f + Right * 460.f,
-		PlayerAt + Along * 900.f - Right * 460.f
+		PlayerAt + Along * 900.f - Right * 460.f,
+		PlayerAt - Along * 460.f + Right * 320.f
 	};
 	for (const FVector& Nearby : Candidates)
 	{
 		const FVector At = OpenWorld->GroundAt(FVector2D(Nearby.X, Nearby.Y)) + FVector(0.f, 0.f, 110.f);
+		if (!bPreferStable && FMath::Abs(PlayerAt.Z - At.Z) > 120.f) { continue; }
 		if (GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(67.f, 102.f), Params)) { continue; }
 		const FRotator Facing = bAtHub && Nearby.Equals(Stable->GetLocation()) ? Stable->Rotator() : Along.Rotation();
 		if (Bracken == nullptr)
@@ -668,13 +683,18 @@ void AHWOpenWorldGameMode::PlaceBrackenNear(const APawn& Pawn)
 				bBrackenAssetsChecked = true;
 				Bracken->Destroy();
 				Bracken = nullptr;
-				return;
+				return false;
 			}
 			UE_LOG(LogHellwalkerRL, Log, TEXT("Campaign: Bracken is available for riding."));
 		}
-		else { Bracken->TeleportTo(At, Facing); }
-		return;
+		else
+		{
+			if (!Bracken->TeleportTo(At, Facing)) { continue; }
+			Bracken->GetCharacterMovement()->StopMovementImmediately();
+		}
+		return true;
 	}
+	return false;
 }
 
 bool AHWOpenWorldGameMode::CanMountBracken(const FVector& At) const
@@ -930,6 +950,7 @@ void AHWOpenWorldGameMode::Interact()
 		{
 			const bool bNewBell = !Save->IsBellLit(B->BellIndex);
 			B->Ring();
+			StreetHealth = 100.f;
 			Save->BellsLit |= (1 << B->BellIndex);
 			Save->CheckpointBell = B->BellIndex;
 			WriteSave();
@@ -974,7 +995,7 @@ void AHWOpenWorldGameMode::Interact()
 		const FHWSite* Bell = OpenWorld->Gen().FindSite(TEXT("Bell_Crossroads"));
 		const bool bBellRung = Bell != nullptr && Save->IsBellLit(Bell->Index);
 		const TCHAR* Line = bFirstMeeting ? TEXT("My mother kept the lower ward's bell. Now it's silent.")
-			: bWaiting ? TEXT("I'll wait here. Call when you're ready.")
+			: bWaiting ? TEXT("I'll wait here. Call me when you're ready.")
 			: !bBellRung ? TEXT("Ring this bell. You'll hear where the lower ward falls silent.")
 			: Save->IsShrineCleared(1) ? TEXT("Meet me at Crown Lock. I still need a second pair of hands.")
 			: Save->IsShrineCleared(0) ? TEXT("Find the old warnings in Lantern Quarter. Someone filed both orders.")
@@ -1210,6 +1231,8 @@ void AHWOpenWorldGameMode::Tick(float DeltaSeconds)
 	APawn* Pawn = Controller != nullptr ? Controller->GetPawn() : nullptr;
 	if (Pawn == nullptr || OpenWorld == nullptr) { return; }
 	const FVector At = Pawn->GetActorLocation();
+	TickStreetCombat(*Pawn, DeltaSeconds);
+	if (Controller->GetPawn() != Pawn) { return; }
 	if (TaviCamera != nullptr)
 	{
 		TaviSceneLeft -= DeltaSeconds;

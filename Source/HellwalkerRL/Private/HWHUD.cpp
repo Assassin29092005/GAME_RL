@@ -1036,19 +1036,30 @@ void AHWHUD::DrawExplore(AHWOpenWorldGameMode* GM)
 
 	const float HelpA = FMath::Clamp(1.f - (GM->GetPhaseSeconds() - 20.f) / 4.f, 0.f, 1.f);
 	const bool bPad = PadActive();
+	const int32 Threats = GM->GetActivePatrolThreats();
+	if (Threats > 0 || GM->GetStreetHealth() < 100.f)
+	{
+		const float Y = Canvas->ClipY - 61.f * S;
+		DrawText(Threats > 0 ? FString::Printf(TEXT("MAREN   %d NEARBY"), Threats) : FString(TEXT("MAREN")),
+			FLinearColor::White, 38.f * S, Y - 23.f * S, Small, 1.05f * S);
+		Bar(38.f * S, Y, 195.f * S, 8.f * S, GM->GetStreetHealth() / 100.f,
+			FLinearColor(.79f, .18f, .14f), FLinearColor(.10f, .06f, .055f, .85f));
+	}
 	const FString HelpLines[] = {
 		bPad ? FString(TEXT("Left stick  move    LB  sprint    A  jump / vault / mantle / climb"))
 			: FString(TEXT("WASD  move    Shift  sprint    Space  jump / vault / mantle / climb")),
-		bPad ? FString(TEXT("B  crouch (running: slide)    X  ragdoll (A: get up)    RB  walk"))
-			: FString(TEXT("C  crouch (running: slide)    R  ragdoll (Space: get up)    Ctrl  walk")),
-		FString::Printf(TEXT("%s  ring a bell / challenge a keeper    %s  map    %s  all controls    %s  menu"), *KeyName(static_cast<uint8>(EHWBind::Interact), bPad),
-			*KeyName(static_cast<uint8>(EHWBind::Map), bPad), *KeyName(static_cast<uint8>(EHWBind::Help), bPad), bPad ? TEXT("Start") : TEXT("Esc")),
+		bPad ? FString(TEXT("X  light    RT  heavy    LT  parry    B  crouch / slide"))
+			: FString(TEXT("LMB  light    F  heavy    Q  parry    C  crouch / slide")),
+		bPad ? FString(TEXT("D-pad down  call Tavi    D-pad right  call Bracken"))
+			: FString(TEXT("T  call Tavi    H  call Bracken")),
+		FString::Printf(TEXT("%s  interact    %s  map    %s  menu"), *KeyName(static_cast<uint8>(EHWBind::Interact), bPad),
+			*KeyName(static_cast<uint8>(EHWBind::Map), bPad), bPad ? TEXT("Start") : TEXT("Esc")),
 	};
 	float Widest = 0.f;
 	for (const FString& L : HelpLines) { Widest = FMath::Max(Widest, TextWidth(L, Small, 1.1f * S)); }
 	const float HelpX = Canvas->ClipX - 40.f * S - Widest;
-	const float HelpY = Canvas->ClipY - 92.f * S;
-	const FBox2D HelpBox(FVector2D(HelpX - 10.f * S, HelpY - 6.f * S), FVector2D(Canvas->ClipX - 30.f * S, HelpY + 3.f * 22.f * S + 4.f * S));
+	const float HelpY = Canvas->ClipY - 114.f * S;
+	const FBox2D HelpBox(FVector2D(HelpX - 10.f * S, HelpY - 6.f * S), FVector2D(Canvas->ClipX - 30.f * S, HelpY + UE_ARRAY_COUNT(HelpLines) * 22.f * S + 4.f * S));
 
 	TArray<FBox2D> Avoid;
 	if (!Prompt.IsEmpty()) { Avoid.Add(PromptBox); }

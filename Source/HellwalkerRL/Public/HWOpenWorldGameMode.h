@@ -34,6 +34,7 @@ class AHWOpenWorld;
 class AHWBell;
 class ASkeletalMeshActor;
 class AHWBracken;
+class AHWPatrolGuard;
 class AHWShrine;
 class AHWPlayerCharacter;
 class AHWBossCharacter;
@@ -68,6 +69,11 @@ public:
 	void NewGame(EHWPlayMode Mode);
 	bool ContinueGame();
 	void Interact();
+	void CallTavi();
+	void CallBracken();
+	void StartStreetAttack(bool bHeavy);
+	void StreetParry();
+	void ResolvePatrolStrike(AHWPatrolGuard& Guard);
 	void BeginDuel(int32 ShrineIndex, bool bSkipSeal = false);
 	void TeleportExplorer(FName SiteId);
 	bool TravelToBell(int32 BellIndex);
@@ -85,6 +91,8 @@ public:
 	FString ObjectiveText() const;
 	int32 GetActiveShrine() const { return ActiveShrine; }
 	bool LastDuelWon() const { return bLastWon; }
+	float GetStreetHealth() const { return StreetHealth; }
+	int32 GetActivePatrolThreats() const;
 
 	/** The compass's marks: every keeper still standing (cleared ones drop off), then the bells. */
 	struct FMarker
@@ -140,12 +148,15 @@ private:
 	APawn* SpawnExplorer(const FVector& Where, float Yaw);
 	void SpawnCrossroadsCompanion(const AHWBell& Bell);
 	bool CanTalkToTavi(const FVector& PlayerAt) const;
-	void PlaceTaviNear(const APawn& Pawn);
+	bool PlaceTaviNear(const APawn& Pawn);
 	void TickTavi(const APawn& Pawn, float DeltaSeconds);
 	void SetTaviWalking(bool bWalking);
 	void StartTaviScene(const APawn& Pawn);
 	void EndTaviScene();
-	void PlaceBrackenNear(const APawn& Pawn);
+	bool PlaceBrackenNear(const APawn& Pawn, bool bPreferStable = true);
+	void SpawnPatrols(const AHWShrine& Shrine);
+	void TickStreetCombat(APawn& Pawn, float DeltaSeconds);
+	void RestoreExplorerPose();
 	bool CanMountBracken(const FVector& At) const;
 	void DismountBracken();
 	/** The explorer wears Soul: the combat Manny, retargeted live from the sample's motion-matched mannequin. */
@@ -184,6 +195,19 @@ private:
 	float TaviSceneLeft = 0.f;
 	UPROPERTY() TObjectPtr<ASkeletalMeshActor> Tavi;
 	UPROPERTY() TObjectPtr<AHWBracken> Bracken;
+	UPROPERTY() TArray<TObjectPtr<AHWPatrolGuard>> Patrols;
+	TWeakObjectPtr<class USkeletalMeshComponent> StreetAnimDriver;
+	UPROPERTY() TObjectPtr<class UStaticMeshComponent> StreetSword;
+	UPROPERTY() TObjectPtr<UClass> StreetRetargetClass;
+	FVector StreetAttackDirection = FVector::ForwardVector;
+	float StreetHealth = 100.f;
+	float StreetCooldown = 0.f;
+	float StreetImpact = 0.f;
+	float StreetPoseLeft = 0.f;
+	float StreetParryLeft = 0.f;
+	float StreetParryRecovery = 0.f;
+	float StreetHurtRecovery = 0.f;
+	bool bStreetHeavy = false;
 	bool bBrackenAssetsChecked = false;
 	UPROPERTY() TObjectPtr<class UAnimSequence> TaviIdle;
 	UPROPERTY() TObjectPtr<class UAnimSequence> TaviWalk;
