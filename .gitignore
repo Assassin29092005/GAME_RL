@@ -68,6 +68,9 @@ content_copy.log
 
 # RL harness build output (RL/native/build_harness.bat)
 RL/native/out_harness/
+RL/reports/final_base/*.exe
+RL/reports/final_base/obj/
+RL/reports/final_base/sim2/
 
 # Cooker by-products (Tools\Package.bat)
 Build/Windows/FileOpenOrder/
