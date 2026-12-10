@@ -6,7 +6,6 @@
 
 class UAnimSequence;
 class UPoseableMeshComponent;
-class UStaticMeshComponent;
 
 /** Bracken uses standard swept character movement so the horse shares the valley's ground and collision. */
 UCLASS()
@@ -27,5 +26,6 @@ private:
 	UPROPERTY() TObjectPtr<UAnimSequence> Gallop;
 	UPROPERTY() TObjectPtr<UAnimSequence> Current;
 	UPROPERTY() TObjectPtr<UPoseableMeshComponent> Rider;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Saddle;
+	FVector RiderSeat = FVector::ZeroVector;
+	float RiderStride = 0.f;
 };

@@ -36,6 +36,7 @@ namespace
 		const FName ParryAssist(TEXT("ParryAssist"));
 		const FName Sensitivity(TEXT("Sensitivity"));
 		const FName InvertY(TEXT("InvertY"));
+		const FName ShareStats(TEXT("ShareStats"));
 		const FName ResetBindings(TEXT("ResetBindings"));
 		const FName Quality(TEXT("Quality"));
 		const FName Resolution(TEXT("Resolution"));
@@ -49,6 +50,7 @@ namespace
 		const FName HudScale(TEXT("HudScale"));
 		const FName ReadHold(TEXT("ReadHold"));
 		const FName CameraShake(TEXT("CameraShake"));
+		const FName StoryCamera(TEXT("StoryCamera"));
 		const FName ShowTutorial(TEXT("ShowTutorial"));
 	}
 
@@ -257,6 +259,13 @@ void AHWPlayerController::BuildMenuPage(EHWMenuPage Page, EHWSettingsTab Tab, in
 		Sens.Suffix = TEXT("x");
 		OutItems.Add(Sens);
 		OutItems.Add(FHWMenuItem::Toggle(Ids::InvertY, TEXT("Invert look up / down"), S->GetInvertY(), TEXT("Mouse and right stick alike.")));
+		if (const UHWTelemetrySubsystem* Telemetry = GetGameInstance()->GetSubsystem<UHWTelemetrySubsystem>();
+			Telemetry != nullptr && Telemetry->CanChangeSharing())
+		{
+			OutItems.Add(FHWMenuItem::Header(TEXT("RESEARCH")));
+			OutItems.Add(FHWMenuItem::Toggle(Ids::ShareStats, TEXT("Share anonymous duel stats"), Telemetry->IsEnabled(),
+				TEXT("Send duel results, settings and combat responses from future fights. Turning off clears unsent fights. Open your stats page to reset shared results.")));
+		}
 		return;
 	}
 
@@ -352,6 +361,8 @@ void AHWPlayerController::BuildMenuPage(EHWMenuPage Page, EHWSettingsTab Tab, in
 		Hold.Suffix = TEXT(" s");
 		OutItems.Add(Hold);
 		OutItems.Add(FHWMenuItem::Toggle(Ids::CameraShake, TEXT("Camera shake"), S->GetCameraShake(), TEXT("Shake on heavy hits and parries.")));
+		OutItems.Add(FHWMenuItem::Toggle(Ids::StoryCamera, TEXT("Conversation camera"), S->GetStoryCamera(),
+			TEXT("Frame the first conversation with Tavi. Moving or interacting returns to the regular camera.")));
 		OutItems.Add(FHWMenuItem::Action(Ids::ShowTutorial, TEXT("Show the tutorial again"), TEXT("Opens \"How the keeper learns you\" now (it is also in the pause menu).")));
 		return;
 	}
@@ -830,6 +841,11 @@ void AHWPlayerController::HandleSettingChanged(const FHWMenuEvent& Event)
 	}
 	else if (Id == Ids::Sensitivity) { S->SetMouseSensitivity(Event.Value); }
 	else if (Id == Ids::InvertY) { S->SetInvertY(Event.bOn); }
+	else if (Id == Ids::ShareStats)
+	{
+		UHWTelemetrySubsystem* Telemetry = GetGameInstance()->GetSubsystem<UHWTelemetrySubsystem>();
+		if (Telemetry == nullptr || !Telemetry->SetSharing(Event.bOn)) { ShowMenuMessage(TEXT("Could not save the sharing preference.")); }
+	}
 	else if (Id == Ids::Quality) { S->PendingGraphics().Quality = Event.Index >= 5 ? -1 : Event.Index; }
 	else if (Id == Ids::Resolution)
 	{
@@ -844,6 +860,7 @@ void AHWPlayerController::HandleSettingChanged(const FHWMenuEvent& Event)
 	else if (Id == Ids::HudScale) { S->SetHudScale(Event.Value); }
 	else if (Id == Ids::ReadHold) { S->SetReadHoldSeconds(Event.Value); }
 	else if (Id == Ids::CameraShake) { S->SetCameraShake(Event.bOn); }
+	else if (Id == Ids::StoryCamera) { S->SetStoryCamera(Event.bOn); }
 }
 
 void AHWPlayerController::FinishCapture(const FKey& Key)

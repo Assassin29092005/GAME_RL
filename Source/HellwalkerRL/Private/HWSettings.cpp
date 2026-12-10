@@ -571,6 +571,7 @@ void UHWSettingsSubsystem::SetEffectsVolume(float V) { Data.EffectsVolume = V; C
 void UHWSettingsSubsystem::SetHudScale(float V) { Data.HudScale = V; Changed(); }
 void UHWSettingsSubsystem::SetReadHoldSeconds(float V) { Data.ReadHoldSeconds = V; Changed(); }
 void UHWSettingsSubsystem::SetCameraShake(bool b) { Data.bCameraShake = b; Changed(); }
+void UHWSettingsSubsystem::SetStoryCamera(bool b) { Data.bStoryCamera = b; Changed(); }
 void UHWSettingsSubsystem::SetTutorialSeen(bool b) { Data.bTutorialSeen = b; Changed(); }
 
 FHWBindingTable::EResult UHWSettingsSubsystem::Rebind(EHWBind Action, const FKey& Key, FString& OutMessage)

@@ -15,10 +15,10 @@ class HELLWALKERRL_API UHWSaveGame : public USaveGame
 
 public:
 	static constexpr const TCHAR* SlotName = TEXT("HellwalkerRL_World");
-	static constexpr int32 Version = 2;
+	static constexpr int32 Version = 3;
 	static constexpr int32 Days = 66;       // the retired 66 Days mode's lives (DaysLeft): kept so old saves and their readers load
 
-	/** Loads v1 and v2. A retired 66 Days walk loads as Adaptive AI (Hellwalker). */
+	/** Loads v1 through v3. A retired 66 Days walk loads as Adaptive AI (Hellwalker). */
 	static UHWSaveGame* LoadOrNull();
 	static UHWSaveGame* NewGame(EHWPlayMode Mode);
 	static void Erase();
@@ -40,4 +40,5 @@ public:
 	UPROPERTY() bool bTaviFollowing = false;
 	UPROPERTY() uint8 DiversionBrakes = 0;  // persistence for the two Crown Lock controls
 	UPROPERTY() uint8 DistrictRecordsRead = 0;
+	UPROPERTY() uint8 DistrictWaysOpened = 0;
 };

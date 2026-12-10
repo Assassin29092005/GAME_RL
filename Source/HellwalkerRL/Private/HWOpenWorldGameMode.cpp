@@ -12,6 +12,7 @@
 #include "HWPlayerController.h"
 #include "HWSaveGame.h"
 #include "HWSessionSubsystem.h"
+#include "HWSettings.h"
 #include "HWSites.h"
 #include "HWSlashFX.h"
 #include "HWCore/HWSim.h"
@@ -31,6 +32,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -297,6 +299,9 @@ void AHWOpenWorldGameMode::RefreshSites()
 		Shrines[I]->SetState(bCleared, !bCleared && (bPreviousRequired || (Shrines[I]->Spec.bFinal && !AllOthersCleared(I))));
 	}
 	RefreshCrownControls();
+	const uint8 OpenWays = Save != nullptr ? Save->DistrictWaysOpened : 0;
+	if (OpenWorld != nullptr) { OpenWorld->UpdateDistricts(OpenWays); }
+	if (OpenWays != 0) { UE_LOG(LogHellwalkerRL, Log, TEXT("Campaign: restored district passages (mask %d)."), OpenWays); }
 }
 
 APawn* AHWOpenWorldGameMode::SpawnExplorer(const FVector& Where, float Yaw)
@@ -400,6 +405,7 @@ void AHWOpenWorldGameMode::DressExplorerAsSoul(APawn* Pawn)
 
 void AHWOpenWorldGameMode::RetireExplorer()
 {
+	EndTaviScene();
 	APlayerController* Controller = PC();
 	if (Controller == nullptr) { return; }
 	APawn* Old = Controller->GetPawn();
@@ -474,12 +480,28 @@ void AHWOpenWorldGameMode::SpawnCrossroadsCompanion(const AHWBell& Bell)
 	const FBoxSphereBounds Bounds = Mesh->GetBounds();
 	TaviFootOffset = Bounds.BoxExtent.Z - Bounds.Origin.Z;
 	At.Z += TaviFootOffset;
-	const FRotator Facing(0.f, (BellAt - At).Rotation().Yaw + 90.f, 0.f);
+	const FReferenceSkeleton& Bones = Mesh->GetRefSkeleton();
+	const int32 Left = Bones.FindBoneIndex(TEXT("thigh_l"));
+	const int32 Right = Bones.FindBoneIndex(TEXT("thigh_r"));
+	if (Left != INDEX_NONE && Right != INDEX_NONE)
+	{
+		const FVector Hips = Bones.GetBoneAbsoluteTransform(Right).GetLocation() - Bones.GetBoneAbsoluteTransform(Left).GetLocation();
+		TaviFacingOffset = -FVector::CrossProduct(Hips, FVector::UpVector).Rotation().Yaw;
+	}
+	const FRotator Facing(0.f, (BellAt - At).Rotation().Yaw + TaviFacingOffset, 0.f);
 	Tavi = GetWorld()->SpawnActor<ASkeletalMeshActor>(At, Facing);
 	if (Tavi == nullptr) { return; }
 	USkeletalMeshComponent* Model = Tavi->GetSkeletalMeshComponent();
 	Model->SetSkeletalMeshAsset(Mesh);
 	Model->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	const TCHAR* CoatPath = TEXT("/Game/ST_Characters_JC/Materials/M_StylizedCharacter_Male_02");
+	if (FPackageName::DoesPackageExist(CoatPath))
+	{
+		if (UMaterialInterface* Coat = LoadObject<UMaterialInterface>(nullptr, *(FString(CoatPath) + TEXT(".M_StylizedCharacter_Male_02"))))
+		{
+			Model->SetMaterial(0, Coat);
+		}
+	}
 	TaviHome = Tavi->GetActorTransform();
 	const auto LoadClip = [Mesh](const TCHAR* Path)
 	{
@@ -498,6 +520,45 @@ bool AHWOpenWorldGameMode::CanTalkToTavi(const FVector& PlayerAt) const
 	const FVector TaviAt = Tavi->GetActorLocation();
 	return FVector::DistSquared2D(TaviAt, PlayerAt) < FMath::Square(250.0)
 		&& FMath::Abs(TaviAt.Z - PlayerAt.Z) < 200.0;
+}
+
+void AHWOpenWorldGameMode::StartTaviScene(const APawn& Pawn)
+{
+	APlayerController* Controller = PC();
+	if (Controller == nullptr || Tavi == nullptr) { return; }
+	const UHWSettingsSubsystem* Settings = GetGameInstance()->GetSubsystem<UHWSettingsSubsystem>();
+	if (Settings != nullptr && !Settings->GetStoryCamera()) { return; }
+	const FVector PlayerAt = Pawn.GetActorLocation();
+	const FVector TaviAt = Tavi->GetActorLocation();
+	const FVector Focus((PlayerAt.X + TaviAt.X) * .5, (PlayerAt.Y + TaviAt.Y) * .5, PlayerAt.Z + 30.f);
+	const FVector Along = (TaviAt - PlayerAt).GetSafeNormal2D();
+	if (Along.IsNearlyZero()) { return; }
+	const FVector Side = FVector::CrossProduct(FVector::UpVector, Along);
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(TaviScene), false, &Pawn);
+	Query.AddIgnoredActor(Tavi);
+	for (const float Sign : {1.f, -1.f})
+	{
+		const FVector Eye = Focus + Side * (Sign * 380.f) + FVector(0.f, 0.f, 68.f);
+		if (GetWorld()->SweepTestByChannel(Focus, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(24.f), Query)) { continue; }
+		TaviCamera = GetWorld()->SpawnActor<ACameraActor>(Eye, (Focus - Eye).Rotation());
+		if (TaviCamera == nullptr) { continue; }
+		Tavi->SetActorRotation(FRotator(0.f, (-Along).Rotation().Yaw + TaviFacingOffset, 0.f));
+		TaviSceneStart = PlayerAt;
+		TaviSceneLeft = 4.5f;
+		Controller->SetViewTargetWithBlend(TaviCamera, .25f);
+		return;
+	}
+}
+
+void AHWOpenWorldGameMode::EndTaviScene()
+{
+	if (TaviCamera == nullptr) { return; }
+	if (APlayerController* Controller = PC(); Controller != nullptr && Controller->GetPawn() != nullptr)
+	{
+		Controller->SetViewTarget(Controller->GetPawn());
+	}
+	TaviCamera->Destroy();
+	TaviCamera = nullptr;
 }
 
 void AHWOpenWorldGameMode::SetTaviWalking(bool bWalking)
@@ -526,7 +587,7 @@ void AHWOpenWorldGameMode::PlaceTaviNear(const APawn& Pawn)
 			continue;
 		}
 		Ground.Z += TaviFootOffset;
-		Tavi->SetActorLocationAndRotation(Ground, FRotator(0.f, (At - Ground).Rotation().Yaw + 90.f, 0.f));
+		Tavi->SetActorLocationAndRotation(Ground, FRotator(0.f, (At - Ground).Rotation().Yaw + TaviFacingOffset, 0.f));
 		SetTaviWalking(false);
 		return;
 	}
@@ -551,22 +612,31 @@ void AHWOpenWorldGameMode::TickTavi(const APawn& Pawn, float DeltaSeconds)
 		SetTaviWalking(false);
 		return;
 	}
-	const double DistanceStep = FMath::Min(Distance - 205.0, 260.0 * DeltaSeconds);
-	const FVector Step = Now + Direction * DistanceStep;
-	FVector Ground = OpenWorld->GroundAt(FVector2D(Step.X, Step.Y));
+	const double Speed = FMath::GetMappedRangeValueClamped(FVector2D(215.0, 650.0), FVector2D(160.0, 325.0), Distance);
+	const double DistanceStep = FMath::Min(Distance - 205.0, Speed * DeltaSeconds);
 	const FVector FootLevel = Now - FVector(0.f, 0.f, TaviFootOffset);
 	const FVector Centre(0.f, 0.f, 92.f);
 	const FCollisionQueryParams Query(SCENE_QUERY_STAT(TaviFollow), false, &Pawn);
-	if (FMath::Abs(Ground.Z - FootLevel.Z) > DistanceStep * 0.8 + 3.0 || GetWorld()->SweepTestByChannel(
-		FootLevel + Centre, Ground + Centre, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(26.f, 82.f), Query))
+	const FVector FacingNow = FRotator(0.f, Tavi->GetActorRotation().Yaw - TaviFacingOffset, 0.f).Vector();
+	const float Side = FVector::CrossProduct(Direction, FacingNow).Z > 0.f ? 1.f : -1.f;
+	for (const float Turn : {0.f, 45.f * Side, -45.f * Side, 83.f * Side, -83.f * Side})
 	{
-		SetTaviWalking(false);
+		const FVector Heading = Direction.RotateAngleAxis(Turn, FVector::UpVector);
+		const FVector Step = Now + Heading * DistanceStep;
+		FVector Ground = OpenWorld->GroundAt(FVector2D(Step.X, Step.Y));
+		if (FMath::Abs(Ground.Z - FootLevel.Z) > DistanceStep * 0.8 + 3.0 || GetWorld()->SweepTestByChannel(
+			FootLevel + Centre, Ground + Centre, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(26.f, 82.f), Query))
+		{
+			continue;
+		}
+		Ground.Z += TaviFootOffset;
+		const FRotator Facing(0.f, Heading.Rotation().Yaw + TaviFacingOffset, 0.f);
+		Tavi->SetActorLocationAndRotation(Ground, FMath::RInterpTo(Tavi->GetActorRotation(), Facing, DeltaSeconds, 10.f));
+		SetTaviWalking(true);
+		Tavi->GetSkeletalMeshComponent()->SetPlayRate(static_cast<float>(Speed / 240.0));
 		return;
 	}
-	Ground.Z += TaviFootOffset;
-	const FRotator Facing(0.f, Direction.Rotation().Yaw + 90.f, 0.f);
-	Tavi->SetActorLocationAndRotation(Ground, FMath::RInterpTo(Tavi->GetActorRotation(), Facing, DeltaSeconds, 10.f));
-	SetTaviWalking(true);
+	SetTaviWalking(false);
 }
 
 void AHWOpenWorldGameMode::PlaceBrackenNear(const APawn& Pawn)
@@ -576,13 +646,19 @@ void AHWOpenWorldGameMode::PlaceBrackenNear(const APawn& Pawn)
 	const FVector PlayerAt = Pawn.GetActorLocation();
 	const FVector Along = Pawn.GetActorForwardVector();
 	const FVector Right = Pawn.GetActorRightVector();
+	const TOptional<FTransform>& Stable = OpenWorld->GetBrackenStable();
+	const AHWBell* Hub = Bells.IsValidIndex(1) ? Bells[1].Get() : nullptr;
+	const bool bAtHub = Stable.IsSet() && Hub != nullptr && FVector::DistSquared2D(PlayerAt, Hub->GetActorLocation()) < FMath::Square(4500.f);
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(BrackenParking), false, Bracken);
-	for (const float Side : { 1.f, -1.f })
+	const FVector Candidates[] = {
+		bAtHub ? Stable->GetLocation() : PlayerAt + Along * 900.f + Right * 460.f,
+		PlayerAt + Along * 900.f - Right * 460.f
+	};
+	for (const FVector& Nearby : Candidates)
 	{
-		const FVector Nearby = PlayerAt + Along * 900.f + Right * (460.f * Side);
 		const FVector At = OpenWorld->GroundAt(FVector2D(Nearby.X, Nearby.Y)) + FVector(0.f, 0.f, 110.f);
 		if (GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(67.f, 102.f), Params)) { continue; }
-		const FRotator Facing(0.f, Along.Rotation().Yaw, 0.f);
+		const FRotator Facing = bAtHub && Nearby.Equals(Stable->GetLocation()) ? Stable->Rotator() : Along.Rotation();
 		if (Bracken == nullptr)
 		{
 			Bracken = GetWorld()->SpawnActor<AHWBracken>(At, Facing);
@@ -716,6 +792,12 @@ void AHWOpenWorldGameMode::TeleportExplorer(FName SiteId)
 		HWBuild::TeleportPawn(Controller->GetPawn(), At, Controller->GetControlRotation().Yaw);
 		return;
 	}
+	if (const AHWOpenWorld::FDistrictWork* Work = OpenWorld->GetDistrictWork().FindByPredicate(
+		[SiteId](const AHWOpenWorld::FDistrictWork& Candidate) { return Candidate.Id == SiteId; }))
+	{
+		HWBuild::TeleportPawn(Controller->GetPawn(), Work->Location + FVector(0.f, 0.f, 113.f), Controller->GetControlRotation().Yaw);
+		return;
+	}
 	if (SiteId == FName(TEXT("Tavi")) && Tavi != nullptr)
 	{
 		const FVector Target = Tavi->GetActorLocation();
@@ -782,6 +864,7 @@ bool AHWOpenWorldGameMode::TravelToBell(int32 BellIndex)
 
 void AHWOpenWorldGameMode::Interact()
 {
+	EndTaviScene();
 	if (Phase == EHWWorldPhase::Ending)
 	{
 		EnterEpilogue();
@@ -821,6 +904,24 @@ void AHWOpenWorldGameMode::Interact()
 			UE_LOG(LogHellwalkerRL, Log, TEXT("Campaign: read %s."), *Record->Id.ToString());
 		}
 		Banner(Record->Title, Record->Text, 7.f);
+		return;
+	}
+	if (const AHWOpenWorld::FDistrictWork* Work = OpenWorld->NearbyDistrictWork(At))
+	{
+		const uint8 Mask = 1 << Work->Index;
+		if (!(Save->DistrictRecordsRead & Mask))
+		{
+			Banner(Work->Action, Work->MissingRecord, 6.f);
+			return;
+		}
+		if (!(Save->DistrictWaysOpened & Mask))
+		{
+			Save->DistrictWaysOpened |= Mask;
+			OpenWorld->UpdateDistricts(Save->DistrictWaysOpened);
+			WriteSave();
+			UE_LOG(LogHellwalkerRL, Log, TEXT("Campaign: opened %s (%d)."), *Work->Id.ToString(), Save->DistrictWaysOpened);
+		}
+		Banner(Work->Action, Work->Outcome, 7.f);
 		return;
 	}
 	for (AHWBell* B : Bells)
@@ -883,6 +984,7 @@ void AHWOpenWorldGameMode::Interact()
 		Save->bTaviFollowing = !bWaiting;
 		SetTaviWalking(false);
 		WriteSave();
+		if (bFirstMeeting) { StartTaviScene(*Pawn); }
 		UE_LOG(LogHellwalkerRL, Log, TEXT("Campaign: Tavi Reed (%s): %s"),
 			bFirstMeeting ? TEXT("introduction") : bWaiting ? TEXT("wait") : TEXT("follow"), Line);
 		return;
@@ -1108,6 +1210,11 @@ void AHWOpenWorldGameMode::Tick(float DeltaSeconds)
 	APawn* Pawn = Controller != nullptr ? Controller->GetPawn() : nullptr;
 	if (Pawn == nullptr || OpenWorld == nullptr) { return; }
 	const FVector At = Pawn->GetActorLocation();
+	if (TaviCamera != nullptr)
+	{
+		TaviSceneLeft -= DeltaSeconds;
+		if (TaviSceneLeft <= 0.f || FVector::DistSquared(At, TaviSceneStart) > FMath::Square(90.f)) { EndTaviScene(); }
+	}
 	for (const AHWBell* B : Bells)
 	{
 		if (B != nullptr && FVector::Dist2D(At, B->InteractPoint()) < BellReach)
@@ -1121,12 +1228,16 @@ void AHWOpenWorldGameMode::Tick(float DeltaSeconds)
 		Prompt = S->bCleared ? FString::Printf(TEXT("%s  -  the seal is broken"), *S->Spec.Title)
 			: (S->bSealed ? TEXT("SEALED  -  break the other seals first") : FString::Printf(TEXT("[E]  Challenge %s"), *S->Spec.Title));
 	}
-	TickTavi(*Pawn, DeltaSeconds);
+	if (TaviCamera == nullptr) { TickTavi(*Pawn, DeltaSeconds); }
 	if (Prompt.IsEmpty() && CanTalkToTavi(At) && !CanMountBracken(At))
 	{
 		Prompt = !Save->bMetTavi || Save->bFinished ? TEXT("[E]  Talk to Tavi") : Save->bTaviFollowing ? TEXT("[E]  Ask Tavi to wait") : TEXT("[E]  Ask Tavi to follow");
 	}
 	if (OpenWorld->NearbyDistrictRecord(At) != nullptr) { Prompt = TEXT("[E]  Read the district record"); }
+	if (const AHWOpenWorld::FDistrictWork* Work = OpenWorld->NearbyDistrictWork(At))
+	{
+		if (!(Save->DistrictWaysOpened & (1 << Work->Index))) { Prompt = FString::Printf(TEXT("[E]  %s"), *Work->Action); }
+	}
 	if (NearbyCrownBrake(At) != INDEX_NONE) { Prompt = TEXT("[E]  Release diversion brake"); }
 	if (Pawn == Bracken) { Prompt = TEXT("[E]  Dismount Bracken"); }
 	else if (Prompt.IsEmpty() && CanMountBracken(At)) { Prompt = TEXT("[E]  Mount Bracken"); }

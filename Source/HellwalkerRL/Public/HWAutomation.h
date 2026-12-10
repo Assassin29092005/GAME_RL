@@ -2,6 +2,7 @@
 //   -HWShotAt=<s> -HWShotEvery=<s> -HWShots=<n>   screenshots
 //   -HWExec="<cmd>[|<cmd>...]" -HWExecAt=<s>      console commands once; "<s>:<cmd>" runs that one at <s>
 //   -HWQuitAt=<s>                                  quit
+//   -HWFrameReport=<name> -HWFrameStart=<s> -HWFrameDuration=<s>  sample wall-clock frame intervals under Saved/Profiling
 // Console, for scripted play checks (pair with "<s>:<cmd>"):
 //   hw.Hold <IA_Name> <seconds> [x y]   press an Enhanced Input action as the player would (the explorer's own
 //                                       /Game/Input/IA_* actions): a bool press, or a 2D axis value
@@ -30,4 +31,12 @@ struct HELLWALKERRL_API FHWAutomation
 	FString ExecCmds;
 	float ExecAt = 1.f;
 	TArray<TPair<float, FString>> Timed;
+
+private:
+	FString FrameReport;
+	double PreviousFrameTime = 0.0;
+	double FrameStart = 8.0;
+	double FrameDuration = 15.0;
+	TArray<double> FrameMilliseconds;
+	void SampleFrame();
 };

@@ -143,6 +143,8 @@ private:
 	void PlaceTaviNear(const APawn& Pawn);
 	void TickTavi(const APawn& Pawn, float DeltaSeconds);
 	void SetTaviWalking(bool bWalking);
+	void StartTaviScene(const APawn& Pawn);
+	void EndTaviScene();
 	void PlaceBrackenNear(const APawn& Pawn);
 	bool CanMountBracken(const FVector& At) const;
 	void DismountBracken();
@@ -177,6 +179,9 @@ private:
 	UPROPERTY() TObjectPtr<AHWPlayerCharacter> Soul;
 	UPROPERTY() TObjectPtr<AHWBossCharacter> Boss;
 	UPROPERTY() TObjectPtr<ACameraActor> TitleCamera;
+	UPROPERTY() TObjectPtr<ACameraActor> TaviCamera;
+	FVector TaviSceneStart = FVector::ZeroVector;
+	float TaviSceneLeft = 0.f;
 	UPROPERTY() TObjectPtr<ASkeletalMeshActor> Tavi;
 	UPROPERTY() TObjectPtr<AHWBracken> Bracken;
 	bool bBrackenAssetsChecked = false;
@@ -184,6 +189,7 @@ private:
 	UPROPERTY() TObjectPtr<class UAnimSequence> TaviWalk;
 	FTransform TaviHome;
 	double TaviFootOffset = 0.0;
+	float TaviFacingOffset = -90.f;
 	bool bTaviWalking = false;
 	UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> CrownBrakeHandles;
 	UPROPERTY() TObjectPtr<UClass> ExplorerClass;

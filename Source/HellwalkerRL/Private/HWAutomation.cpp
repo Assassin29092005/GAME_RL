@@ -4,7 +4,10 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
 #include "UnrealClient.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
@@ -43,6 +46,14 @@ void FHWAutomation::Init()
 	FParse::Value(Cmd, TEXT("HWQuitAt="), QuitAt);
 	FParse::Value(Cmd, TEXT("HWExec="), ExecCmds, false);
 	FParse::Value(Cmd, TEXT("HWExecAt="), ExecAt);
+	if (FParse::Value(Cmd, TEXT("HWFrameReport="), FrameReport))
+	{
+		FrameReport = FPaths::MakeValidFileName(FPaths::GetBaseFilename(FrameReport));
+		FParse::Value(Cmd, TEXT("HWFrameStart="), FrameStart);
+		FParse::Value(Cmd, TEXT("HWFrameDuration="), FrameDuration);
+		FrameStart = FMath::Clamp(FrameStart, 0.0, 300.0);
+		FrameDuration = FMath::Clamp(FrameDuration, 1.0, 120.0);
+	}
 	TArray<FString> Cmds;
 	ExecCmds.TrimQuotes().ParseIntoArray(Cmds, TEXT("|"));
 	FString Untimed;
@@ -56,9 +67,29 @@ void FHWAutomation::Init()
 	ExecCmds = Untimed;
 }
 
+void FHWAutomation::SampleFrame()
+{
+	if (FrameReport.IsEmpty() || PlaySeconds < FrameStart) { return; }
+	const double Now = FPlatformTime::Seconds();
+	if (PreviousFrameTime > 0.0) { FrameMilliseconds.Add((Now - PreviousFrameTime) * 1000.0); }
+	PreviousFrameTime = Now;
+	if (PlaySeconds < FrameStart + FrameDuration) { return; }
+
+	const FString Directory = FPaths::ProjectSavedDir() / TEXT("Profiling");
+	IFileManager::Get().MakeDirectory(*Directory, true);
+	TArray<FString> Rows;
+	Rows.Reserve(FrameMilliseconds.Num() + 1);
+	Rows.Add(TEXT("frame_ms"));
+	for (double Interval : FrameMilliseconds) { Rows.Add(FString::Printf(TEXT("%.4f"), Interval)); }
+	FFileHelper::SaveStringArrayToFile(Rows, *(Directory / (FrameReport + TEXT(".csv"))));
+	FrameReport.Reset();
+	FrameMilliseconds.Reset();
+}
+
 void FHWAutomation::Tick(UWorld* World, float DeltaSeconds)
 {
 	PlaySeconds += DeltaSeconds;
+	SampleFrame();
 	APlayerController* PC = World != nullptr ? World->GetFirstPlayerController() : nullptr;
 	if (!ExecCmds.IsEmpty() && PlaySeconds >= ExecAt)
 	{

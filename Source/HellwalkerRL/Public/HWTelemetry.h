@@ -115,6 +115,7 @@ public:
 	UPROPERTY() FString RefreshToken;
 	UPROPERTY() FString Nickname;
 	UPROPERTY() bool bPlayerCreated = false;
+	UPROPERTY() FString ConsentedProject;
 	UPROPERTY() TArray<FHWTelemetryPending> Pending;
 };
 
@@ -128,6 +129,8 @@ public:
 
 	/** Configured (ApiKey + ProjectId) and not switched off. */
 	bool IsEnabled() const { return bEnabled; }
+	bool CanChangeSharing() const { return bCanShare && !bUseTestConsent && bCanSaveConsent && Save != nullptr; }
+	bool SetSharing(bool bShare);
 	/** A duel starts: the notebook baseline for this fight's numbers (UHWDuelSubsystem::ResetEncounter). */
 	void BeginFight();
 	/** Called once per finished duel (UHWDuelSubsystem, after the frame's READ is counted). */
@@ -162,6 +165,10 @@ private:
 
 	UPROPERTY() TObjectPtr<UHWTelemetrySave> Save;
 	bool bEnabled = false;
+	bool bCanShare = false;
+	bool bUseTestConsent = false;
+	bool bCanSaveConsent = true;
+	bool bShareThisFight = false;
 	bool bAllowAutoplay = false;
 	/** A development build with no mock endpoint and no -HWTelemetryDev: telemetry is off (the developer's own play). */
 	bool bDevBuildOff = false;

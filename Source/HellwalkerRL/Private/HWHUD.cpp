@@ -1099,9 +1099,25 @@ void AHWHUD::DrawBanner(AHWOpenWorldGameMode* GM)
 	const float S = UI;
 	const float CX = Canvas->ClipX * 0.5f;
 	const float Y = Canvas->ClipY * 0.2f;
-	Text(Title, CX, Y, WithAlpha(Ink, Alpha), GEngine->GetLargeFont(), 2.f * S, true);
-	DrawRect(WithAlpha(Crimson, Alpha * 0.8f), CX - 220.f * S, Y + 74.f * S, 440.f * S, 2.f * S);
-	if (!Sub.IsEmpty()) { Text(Sub, CX, Y + 86.f * S, WithAlpha(Gold, Alpha), GEngine->GetMediumFont(), 1.2f * S, true); }
+	UFont* Large = GEngine->GetLargeFont();
+	UFont* Medium = GEngine->GetMediumFont();
+	const float MaxWidth = Canvas->ClipX * 0.78f;
+	const float TitleWidth = TextWidth(Title, Large, 2.f * S);
+	const float TitleScale = 2.f * S * FMath::Min(1.f, MaxWidth / FMath::Max(TitleWidth, 1.f));
+	TArray<FString> Lines;
+	Wrap(Sub, Medium, 1.2f * S, MaxWidth - 36.f * S, Lines);
+	float Width = FMath::Max(TextWidth(Title, Large, TitleScale), 70.f * S);
+	for (const FString& Line : Lines) { Width = FMath::Max(Width, TextWidth(Line, Medium, 1.2f * S)); }
+	Width += 36.f * S;
+	DrawRect(FLinearColor(.018f, .014f, .012f, Alpha * .82f), CX - Width * .5f, Y - 10.f * S,
+		Width, (Lines.IsEmpty() ? 68.f : 81.f + 26.f * Lines.Num()) * S);
+	Text(Title, CX, Y, WithAlpha(Ink, Alpha), Large, TitleScale, true);
+	if (Lines.IsEmpty()) { return; }
+	DrawRect(WithAlpha(Crimson, Alpha), CX - Width * .5f + 18.f * S, Y + 66.f * S, Width - 36.f * S, 2.f * S);
+	for (int32 I = 0; I < Lines.Num(); ++I)
+	{
+		Text(Lines[I], CX, Y + (76.f + 26.f * I) * S, WithAlpha(Ink, Alpha), Medium, 1.2f * S, true);
+	}
 }
 
 void AHWHUD::DrawDuelResult(AHWOpenWorldGameMode* GM, UHWDuelSubsystem* Duel)
@@ -1192,6 +1208,11 @@ void AHWHUD::DrawEnding(AHWOpenWorldGameMode* GM, UHWDuelSubsystem* Duel, bool b
 		: FString::Printf(TEXT("[%s]  Return to the Crossroads"), *KeyName(static_cast<uint8>(EHWBind::Interact), PadActive()));
 	Text(FinishHint, CX, Canvas->ClipY * 0.86f, Low,
 		GEngine->GetMediumFont(), 1.1f * S, true);
+	if (!bRegret)
+	{
+		Text(TEXT("DITTOAI PROJECT   /   GAME ANIMATION SAMPLE BY EPIC GAMES   /   BRACKEN BY QUATERNIUS"),
+			CX, Canvas->ClipY * 0.93f, Low, GEngine->GetSmallFont(), 1.0f * S, true);
+	}
 }
 
 // =================================================================================================

@@ -21,6 +21,8 @@ class USkyAtmosphereComponent;
 class UExponentialHeightFogComponent;
 class UVolumetricCloudComponent;
 class UStaticMesh;
+class UStaticMeshComponent;
+class UPointLightComponent;
 class AHWShrine;
 
 UCLASS()
@@ -34,6 +36,7 @@ public:
 	/** Generate everything for a seed. Call once, right after spawning. */
 	void Build(int32 Seed);
 	void BuildDistrict(const AHWShrine& Shrine);
+	void UpdateDistricts(uint8 Restored);
 
 	struct FDistrictRecord
 	{
@@ -45,6 +48,21 @@ public:
 	};
 	const FDistrictRecord* NearbyDistrictRecord(const FVector& At) const;
 	const TArray<FDistrictRecord>& GetDistrictRecords() const { return DistrictRecords; }
+
+	struct FDistrictWork
+	{
+		FName Id;
+		FVector Location;
+		FString Action;
+		FString MissingRecord;
+		FString Outcome;
+		int32 Index;
+		UStaticMeshComponent* Gate;
+		UPointLightComponent* Beacon;
+	};
+	const FDistrictWork* NearbyDistrictWork(const FVector& At) const;
+	const TArray<FDistrictWork>& GetDistrictWork() const { return DistrictWork; }
+	const TOptional<FTransform>& GetBrackenStable() const { return BrackenStable; }
 
 	const FHWWorldGen& Gen() const { return *Generator; }
 	/** The GASP traversal blocks, six per ruin in site order (vault, mantle, platform, step, vault, climb). */
@@ -82,6 +100,8 @@ private:
 
 	TUniquePtr<FHWWorldGen> Generator;
 	TArray<FDistrictRecord> DistrictRecords;
+	TArray<FDistrictWork> DistrictWork;
+	TOptional<FTransform> BrackenStable;
 	/** Shared with the task that renders it (which holds its own copy of the generator: safe if the world goes first). */
 	TSharedPtr<HWMap::FPicture, ESPMode::ThreadSafe> MapPicture;
 };

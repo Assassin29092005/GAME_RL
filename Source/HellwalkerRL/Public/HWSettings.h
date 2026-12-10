@@ -175,6 +175,7 @@ struct HELLWALKERRL_API FHWSettingsData
 	UPROPERTY() float HudScale = 1.f;
 	UPROPERTY() float ReadHoldSeconds = 0.4f;
 	UPROPERTY() bool bCameraShake = true;
+	UPROPERTY() bool bStoryCamera = true;
 	UPROPERTY() bool bTutorialSeen = false;
 
 	/** Clamp everything into range (after a load, or a hand-edited save). */
@@ -295,6 +296,8 @@ public:
 	void SetReadHoldSeconds(float V);
 	bool GetCameraShake() const { return Data.bCameraShake; }
 	void SetCameraShake(bool b);
+	bool GetStoryCamera() const { return Data.bStoryCamera; }
+	void SetStoryCamera(bool b);
 	bool IsTutorialSeen() const { return Data.bTutorialSeen; }
 	void SetTutorialSeen(bool b);
 

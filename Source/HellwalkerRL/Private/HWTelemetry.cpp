@@ -457,12 +457,16 @@ void UHWTelemetrySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	const bool bBuildMayUpload = !Endpoint.IsEmpty() || FParse::Param(Cmd, TEXT("HWTelemetryDev"));
 	bDevBuildOff = !bBuildMayUpload;
 #endif
-	bEnabled = bConfigOn && bBuildMayUpload && !ApiKey.IsEmpty() && !ProjectId.IsEmpty() && !FParse::Param(Cmd, TEXT("HWNoTelemetry"));
+	bCanShare = bConfigOn && bBuildMayUpload && !ApiKey.IsEmpty() && !ProjectId.IsEmpty() && !FParse::Param(Cmd, TEXT("HWNoTelemetry"));
+	bUseTestConsent = !Endpoint.IsEmpty();
+	bCanSaveConsent = !FParse::Param(Cmd, TEXT("HWNoSave"));
+	bCanShare = bCanShare && (bCanSaveConsent || bUseTestConsent);
 	Session = HWTelemetry::NewId();
 
 	Save = Cast<UHWTelemetrySave>(UGameplayStatics::LoadGameFromSlot(SlotName(), 0));
 	if (Save == nullptr) { Save = Cast<UHWTelemetrySave>(UGameplayStatics::CreateSaveGameObject(UHWTelemetrySave::StaticClass())); }
-	if (Save != nullptr && !Save->ProjectId.IsEmpty() && Save->ProjectId != ProjectId && bEnabled)
+	bEnabled = bCanShare && Save != nullptr && (bUseTestConsent || Save->ConsentedProject == ProjectId);
+	if (Save != nullptr && !Save->ProjectId.IsEmpty() && Save->ProjectId != ProjectId && bCanShare)
 	{
 		// Another project's identity (the build was pointed elsewhere): start a new anonymous player there. That project's
 		// queued fights stay (they are skipped, not deleted) in case the build is pointed back.
@@ -472,13 +476,34 @@ void UHWTelemetrySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	if (!bEnabled)
 	{
-		UE_LOG(LogHellwalkerRL, Log, TEXT("telemetry: off (%s)."), FParse::Param(Cmd, TEXT("HWNoTelemetry")) ? TEXT("-HWNoTelemetry")
-			: TEXT("no Firebase project in Config/DefaultGame.ini [HWTelemetry]; see web/README.md"));
+		UE_LOG(LogHellwalkerRL, Log, TEXT("telemetry: off (%s)."), bCanShare ? TEXT("player consent required") : TEXT("unavailable in this launch"));
 		return;
 	}
 	UE_LOG(LogHellwalkerRL, Log, TEXT("telemetry: on (project %s%s), %d fight(s) waiting to upload."), *ProjectId,
 		Endpoint.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(" via %s"), *Endpoint), GetPendingCount());
 	Flush();
+}
+
+bool UHWTelemetrySubsystem::SetSharing(bool bShare)
+{
+	if (!CanChangeSharing()) { return false; }
+	const FString PreviousConsent = Save->ConsentedProject;
+	TArray<FHWTelemetryPending> PreviousQueue = MoveTemp(Save->Pending);
+	Save->ConsentedProject = bShare ? ProjectId : FString();
+	for (const FHWTelemetryPending& Entry : PreviousQueue)
+	{
+		if (Entry.ProjectId != ProjectId) { Save->Pending.Add(Entry); }
+	}
+	if (!UGameplayStatics::SaveGameToSlot(Save, SlotName(), 0))
+	{
+		Save->ConsentedProject = PreviousConsent;
+		Save->Pending = MoveTemp(PreviousQueue);
+		return false;
+	}
+	bEnabled = bShare;
+	if (!bShare) { bShareThisFight = false; }
+	Flush();
+	return true;
 }
 
 FString UHWTelemetrySubsystem::AuthBase() const
@@ -515,6 +540,7 @@ int32 UHWTelemetrySubsystem::FirstPendingIndex() const
 
 void UHWTelemetrySubsystem::BeginFight()
 {
+	bShareThisFight = bEnabled;
 	const UGameInstance* GI = GetGameInstance();
 	const UHWSessionSubsystem* SessionSub = GI != nullptr ? GI->GetSubsystem<UHWSessionSubsystem>() : nullptr;
 	StartBook = SessionSub != nullptr ? SessionSub->GetNotebook() : HW::FRLNotebook{};
@@ -626,6 +652,8 @@ bool UHWTelemetrySubsystem::BuildRecord(const UHWDuelSubsystem& Duel, bool bPlay
 
 void UHWTelemetrySubsystem::RecordFight(const UHWDuelSubsystem& Duel, bool bPlayerWon, bool bTimeout)
 {
+	if (!bEnabled || !bShareThisFight) { return; }
+	bShareThisFight = false;
 	FHWFightRecord R;
 	FString Skip;
 	if (!BuildRecord(Duel, bPlayerWon, bTimeout, R, Skip))
@@ -947,11 +975,12 @@ void UHWTelemetrySubsystem::CreatePlayer()
 
 FString UHWTelemetrySubsystem::StatsPageUnavailableReason() const
 {
-	if (bDevBuildOff) { return TEXT("Stats sharing is off in development builds (the packaged game shares; -HWTelemetryDev turns it on)."); }
-	if (!bEnabled) { return TEXT("Stats sharing is not set up in this build."); }
 	if (SiteUrl.IsEmpty()) { return TEXT("The website's address is not set in this build."); }
+	if (Save != nullptr && Save->ProjectId == ProjectId && !Save->RefreshToken.IsEmpty()) { return FString(); }
+	if (bDevBuildOff) { return TEXT("Stats sharing is available in the packaged game."); }
+	if (!bEnabled) { return TEXT("Enable optional stats sharing in Gameplay settings to create a stats page."); }
 	if (Save == nullptr || Save->RefreshToken.IsEmpty()) { return TEXT("Your page appears once the game has reached the internet."); }
-	return FString();
+	return TEXT("Your page appears once this game registers with the configured research project.");
 }
 
 bool UHWTelemetrySubsystem::OpenStatsPage() const
