@@ -247,6 +247,7 @@ void AHWOpenWorldGameMode::SetPhase(EHWWorldPhase NewPhase)
 			Shrines.FilterByPredicate([](const AHWShrine* S) { return S != nullptr && S->bCleared; }).Num(), Shrines.Num());
 	}
 	Phase = NewPhase;
+	if (NewPhase == EHWWorldPhase::Duel) { DuelTauntsShown = 0; }
 	PhaseSeconds = 0.f;
 }
 
@@ -1213,6 +1214,25 @@ void AHWOpenWorldGameMode::Tick(float DeltaSeconds)
 	{
 		FinishDuel();
 		return;
+	}
+	if (Phase == EHWWorldPhase::Duel && DuelTauntsShown < 2 && Shrines.IsValidIndex(ActiveShrine))
+	{
+		const UHWDuelSubsystem* Duel = GetWorld()->GetSubsystem<UHWDuelSubsystem>();
+		const int32 Frame = DuelTauntsShown == 0 ? HW::FramesPerSecond * 9 : HW::FramesPerSecond * 32;
+		if (Duel != nullptr && Duel->GetDuelFrame() >= Frame)
+		{
+			static const TCHAR* Taunts[][2] = {
+				{ TEXT("You'll wear the edge off that blade before I give way."), TEXT("I've stood through worse floods than you.") },
+				{ TEXT("The archive has a place for unfinished business."), TEXT("You'll have to do better than a copy.") },
+				{ TEXT("The lower ward can wait. It has practice."), TEXT("Were you this sure the last time you brought an order?") }
+			};
+			if (ActiveShrine < UE_ARRAY_COUNT(Taunts))
+			{
+				Banner(Shrines[ActiveShrine]->Spec.Title.ToUpper(), Taunts[ActiveShrine][DuelTauntsShown], 3.5f);
+				UE_LOG(LogHellwalkerRL, Log, TEXT("Campaign: %s taunt %d."), *Shrines[ActiveShrine]->Spec.Title, DuelTauntsShown + 1);
+			}
+			++DuelTauntsShown;
+		}
 	}
 	if (Phase != EHWWorldPhase::Exploring) { return; }
 

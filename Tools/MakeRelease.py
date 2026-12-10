@@ -5,11 +5,13 @@ Output: Build/Packaged/Release/ (gitignored) - upload every file there to a rele
 import hashlib
 import os
 import sys
+import tempfile
 import time
 import zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-# HWREL_SRC / HWREL_OUT / HWREL_PART: a small stand-in package to test the parts and Join-and-Extract.bat.
+# HWREL_SRC / HWREL_OUT / HWREL_PART can select a staged build and its release output.
+# HWREL_SCRATCH can put the temporary ZIP on a different drive from the output parts.
 SRC = os.environ.get("HWREL_SRC") or os.path.join(ROOT, "Build", "Packaged", "Windows")
 OUT = os.environ.get("HWREL_OUT") or os.path.join(ROOT, "Build", "Packaged", "Release")
 VER = "1.0.0"
@@ -43,7 +45,8 @@ for need, why in ((SHIPPING_EXE, "not a Shipping package: run Tools\\Package.bat
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
     os.remove(os.path.join(OUT, f))
-zpath = os.path.join(OUT, NAME)
+archive_fd, zpath = tempfile.mkstemp(prefix=f"{NAME}.", suffix=".tmp", dir=os.environ.get("HWREL_SCRATCH") or OUT)
+os.close(archive_fd)
 t0 = time.time()
 files = []
 for d, _, fs in os.walk(SRC):

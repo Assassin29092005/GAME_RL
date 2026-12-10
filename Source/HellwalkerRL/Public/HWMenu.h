@@ -19,7 +19,8 @@ enum class EHWMenuPage : uint8
 	Settings,   // tabbed
 	Tutorial,   // "How the keeper learns you": slides
 	Notebook,   // the keeper's notebook (drawn by AHWHUD::DrawNotebookPage)
-	Map         // the valley map: track keepers or travel to discovered bells
+	Map,        // the valley map: track keepers or travel to discovered bells
+	Campaign
 };
 
 enum class EHWSettingsTab : uint8

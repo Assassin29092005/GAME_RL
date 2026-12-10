@@ -1238,6 +1238,7 @@ void AHWHUD::DrawMenu(AHWPlayerController* PC)
 	{
 	case EHWMenuPage::Title:    DrawTitleMenu(PC, M); break;
 	case EHWMenuPage::Pause:    DrawPauseMenu(PC, M); break;
+	case EHWMenuPage::Campaign: DrawPauseMenu(PC, M); break;
 	case EHWMenuPage::Settings: DrawSettingsMenu(PC, M); break;
 	case EHWMenuPage::Tutorial: DrawTutorial(PC, M); break;
 	case EHWMenuPage::Notebook: DrawNotebookMenu(PC, M); break;
@@ -1373,7 +1374,11 @@ void AHWHUD::DrawPauseMenu(AHWPlayerController* PC, const FHWMenu& M)
 	{
 		Context = TEXT("The arena");
 	}
-	if (Settings != nullptr) { Context += FString::Printf(TEXT("%sdifficulty: %s"), Context.IsEmpty() ? TEXT("") : TEXT("   -   "), *UHWSettingsSubsystem::DifficultyName(Settings->GetDifficulty())); }
+	if (M.GetPage() == EHWMenuPage::Campaign)
+	{
+		Context = TEXT("Defeat the three keepers and release both Crown Lock brakes.");
+	}
+	else if (Settings != nullptr) { Context += FString::Printf(TEXT("%sdifficulty: %s"), Context.IsEmpty() ? TEXT("") : TEXT("   -   "), *UHWSettingsSubsystem::DifficultyName(Settings->GetDifficulty())); }
 	Text(Context, CX, PY + 94.f * S, Dim, Medium, 1.f * S, true);
 	DrawRect(WithAlpha(Crimson, 0.9f), CX - 110.f * S, PY + 130.f * S, 220.f * S, 2.f * S);
 

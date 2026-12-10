@@ -12,12 +12,17 @@
 #include "HellwalkerRL.h"
 #include "HWBuild.h"
 #include "HWSites.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/SkeletalMeshActor.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
 
 namespace
 {
@@ -151,6 +156,26 @@ void AHWOpenWorld::BuildSettlement()
 		}
 		const FVector Beside = Q.RotateVector(FVector(0.0, 520.0, 0.0));
 		Place(Crates, FVector(P.X, P.Y, C.Z) + Beside, Yaw, 1.f, true);
+		USkeletalMesh* VendorMesh = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/ST_Characters_JC/Models/SKM_StylizedMale.SKM_StylizedMale"));
+		if (VendorMesh == nullptr) { continue; }
+		const FVector Away = FVector(Dir(Angle), 0.0);
+		FVector At = GroundAt(P + FVector2D(Away) * 255.f);
+		At.Z += VendorMesh->GetBounds().BoxExtent.Z - VendorMesh->GetBounds().Origin.Z;
+		ASkeletalMeshActor* Vendor = GetWorld()->SpawnActor<ASkeletalMeshActor>(At, FRotator(0.f, Angle + 90.f, 0.f));
+		if (Vendor == nullptr) { continue; }
+		USkeletalMeshComponent* Model = Vendor->GetSkeletalMeshComponent();
+		Model->SetSkeletalMeshAsset(VendorMesh);
+		Model->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		const TCHAR* Clothes = K % 2 == 0
+			? TEXT("/Game/ST_Characters_JC/Materials/M_StylizedCharacter_Male_01.M_StylizedCharacter_Male_01")
+			: TEXT("/Game/ST_Characters_JC/Materials/M_StylizedCharacter_Male_03.M_StylizedCharacter_Male_03");
+		if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Clothes)) { Model->SetMaterial(0, Material); }
+		if (UAnimSequence* Idle = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/ST_Characters_JC/Animation/Male/MM_Idle.MM_Idle")))
+		{
+			Model->PlayAnimation(Idle, true);
+			Model->SetPosition(.7f * K);
+		}
+		UE_LOG(LogHellwalkerRL, Log, TEXT("Campaign: Crossroads vendor %d."), K + 1);
 	}
 	for (int32 K = 0; K < 3; ++K)
 	{

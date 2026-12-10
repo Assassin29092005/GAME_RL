@@ -25,6 +25,7 @@ namespace
 		const FName Settings(TEXT("Settings"));
 		const FName Tutorial(TEXT("Tutorial"));
 		const FName Notebook(TEXT("Notebook"));
+		const FName Campaign(TEXT("Campaign"));
 		const FName OpenStats(TEXT("OpenStats"));
 		const FName Restart(TEXT("Restart"));
 		const FName QuitTitle(TEXT("QuitTitle"));
@@ -153,6 +154,10 @@ void AHWPlayerController::BuildMenuPage(EHWMenuPage Page, EHWSettingsTab Tab, in
 		OutItems.Add(FHWMenuItem::Action(Ids::Settings, TEXT("Settings"), TEXT("Difficulty, parry assist, controls, graphics, audio, accessibility.")));
 		OutItems.Add(FHWMenuItem::Action(Ids::Tutorial, TEXT("How the keeper learns you"), TEXT("Six short pages: the two modes, what it sees, what it remembers, what READ means.")));
 		OutItems.Add(FHWMenuItem::Action(Ids::Notebook, TEXT("The keeper's notebook"), TEXT("What the keepers have written down about you this session.")));
+		if (GM != nullptr && GM->GetSave() != nullptr)
+		{
+			OutItems.Add(FHWMenuItem::Action(Ids::Campaign, TEXT("Campaign progress"), TEXT("Check the keepers, diversion brakes, bells and district passages.")));
+		}
 		OutItems.Add(StatsItem(GetGameInstance()));
 		if (GM == nullptr)
 		{
@@ -170,6 +175,34 @@ void AHWPlayerController::BuildMenuPage(EHWMenuPage Page, EHWSettingsTab Tab, in
 		FHWMenuItem Q = FHWMenuItem::Action(Ids::QuitDesktop, TEXT("Quit to desktop"), TEXT("The keepers forget you when you quit."));
 		Q.Confirm = TEXT("Quit to the desktop?  The keepers will forget you.");
 		OutItems.Add(Q);
+		return;
+	}
+
+	case EHWMenuPage::Campaign:
+	{
+		OutInfo.Title = TEXT("CAMPAIGN PROGRESS");
+		if (const UHWSaveGame* Save = GM != nullptr ? GM->GetSave() : nullptr)
+		{
+			TArray<AHWOpenWorldGameMode::FKeeperView> Keepers;
+			TArray<AHWOpenWorldGameMode::FBellView> Bells;
+			GM->GetKeepers(Keepers);
+			GM->GetBells(Bells);
+			int32 Cleared = 0;
+			for (const AHWOpenWorldGameMode::FKeeperView& Keeper : Keepers) { Cleared += Keeper.bCleared ? 1 : 0; }
+			int32 Lit = 0;
+			for (const AHWOpenWorldGameMode::FBellView& Bell : Bells) { Lit += Bell.bLit ? 1 : 0; }
+			const int32 Brakes = FMath::CountBits(static_cast<uint32>(Save->DiversionBrakes & 3));
+			const int32 Passages = FMath::CountBits(static_cast<uint32>(Save->DistrictWaysOpened & 7));
+			const int32 Completion = Save->bFinished ? 100 : FMath::RoundToInt(100.f * (Cleared + Brakes) / (Keepers.Num() + 2));
+			OutItems.Add(FHWMenuItem::Header(FString::Printf(TEXT("Main story %d%%   |   %d of %d keepers defeated"), Completion, Cleared, Keepers.Num())));
+			for (const AHWOpenWorldGameMode::FKeeperView& Keeper : Keepers)
+			{
+				OutItems.Add(FHWMenuItem::Header(FString::Printf(TEXT("%s   |   %s"), *Keeper.Title,
+					Keeper.bCleared ? TEXT("Defeated") : Keeper.bSealed ? TEXT("Sealed") : TEXT("Available"))));
+			}
+			OutItems.Add(FHWMenuItem::Header(FString::Printf(TEXT("Brakes %d/2   |   Bells %d/%d   |   Passages %d/3"), Brakes, Lit, Bells.Num(), Passages)));
+		}
+		OutItems.Add(FHWMenuItem::Action(Ids::Back, TEXT("Back")));
 		return;
 	}
 
@@ -764,6 +797,7 @@ void AHWPlayerController::HandleMenuEvent(const FHWMenuEvent& Event)
 	else if (Id == Ids::Settings) { PushSettings(EHWSettingsTab::Gameplay); }
 	else if (Id == Ids::Tutorial || Id == Ids::ShowTutorial) { Menu.Push(EHWMenuPage::Tutorial); }
 	else if (Id == Ids::Notebook) { Menu.Push(EHWMenuPage::Notebook); }
+	else if (Id == Ids::Campaign) { Menu.Push(EHWMenuPage::Campaign); }
 	else if (Id == Ids::OpenStats)
 	{
 		const UHWTelemetrySubsystem* T = GetGameInstance() != nullptr ? GetGameInstance()->GetSubsystem<UHWTelemetrySubsystem>() : nullptr;

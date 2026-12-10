@@ -221,6 +221,7 @@ private:
 	EHWWorldPhase Phase = EHWWorldPhase::Title;
 	float PhaseSeconds = 0.f;
 	int32 ActiveShrine = -1;
+	int32 DuelTauntsShown = 0;
 	bool bLastWon = false;
 	bool bSaveExists = false;
 	bool bSaveWriteError = false;

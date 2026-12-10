@@ -534,7 +534,7 @@ function notLinked(message) {
 			<div class="cols">
 				<section class="block span-7 reveal" aria-labelledby="ln-h"><header class="block-head"><h2 class="block-title" id="ln-h">Link this browser</h2><span class="block-tag">§ 01 · From the game</span></header>
 					<ol class="steps">
-						<li><span>Start <b>DittoAI</b> and fight at least one duel.</span></li>
+						<li><span>In the campaign preview, turn on research sharing in <b>Settings → Gameplay</b>. Then finish a duel.</span></li>
 						<li><span>Press <b>Esc</b> (or Start) and choose <b>Open my stats page</b>.</span></li>
 						<li><span>Your browser opens this page, linked: your numbers, how well the keeper knew you, its notebook, the survey and the reset.</span></li>
 					</ol>

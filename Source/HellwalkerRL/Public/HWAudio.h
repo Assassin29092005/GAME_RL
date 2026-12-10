@@ -46,6 +46,7 @@ public:
 	void OnRead(const FVector& Where, int32 Identity);
 	void OnDuelStart(int32 Identity);
 	void OnDuelEnd(bool bPlayerWon);
+	void PlayStreetCue(EHWCue Cue, const FVector& Where) { Play(Cue, Where); }
 
 	/** Music tension in [0, 1]: how far the keeper is ahead, from both health bars (pure, tested) — 0.5 at an even fight,
 	 *  1 when the keeper has a big lead, 0 when it is the one about to fall. (Not the RL critic: its value is the

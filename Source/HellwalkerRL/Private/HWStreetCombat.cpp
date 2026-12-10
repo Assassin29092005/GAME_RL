@@ -1,6 +1,7 @@
 #include "HWOpenWorldGameMode.h"
 
 #include "HellwalkerRL.h"
+#include "HWAudio.h"
 #include "HWBracken.h"
 #include "HWBuild.h"
 #include "HWOpenWorld.h"
@@ -109,6 +110,10 @@ void AHWOpenWorldGameMode::StartStreetAttack(bool bHeavy)
 	bStreetHeavy = bHeavy;
 	StreetCooldown = bHeavy ? .80f : .49f;
 	StreetImpact = bHeavy ? .34f : .17f;
+	if (UHWAudioSubsystem* Audio = GetWorld()->GetSubsystem<UHWAudioSubsystem>())
+	{
+		Audio->PlayStreetCue(bHeavy ? EHWCue::SwingHeavy : EHWCue::PlayerSwing, At);
+	}
 	USkeletalMeshComponent* Driver = StreetAnimDriver.Get();
 	if (Driver == nullptr) { return; }
 	const TCHAR* Path = bHeavy
@@ -159,6 +164,7 @@ void AHWOpenWorldGameMode::ResolvePatrolStrike(AHWPatrolGuard& Guard)
 			(Guard.GetActorLocation() - At).GetSafeNormal2D()) > .1f)
 	{
 		Guard.TakeSwordHit(12.f);
+		if (UHWAudioSubsystem* Audio = GetWorld()->GetSubsystem<UHWAudioSubsystem>()) { Audio->PlayStreetCue(EHWCue::Parry, At); }
 		HWSpawnImpactFX(GetWorld(), Guard.GetActorLocation(), FLinearColor(.35f, .65f, 1.f), 65.f);
 		UE_LOG(LogHellwalkerRL, Log, TEXT("Street patrol: parried."));
 		return;
@@ -167,6 +173,7 @@ void AHWOpenWorldGameMode::ResolvePatrolStrike(AHWPatrolGuard& Guard)
 	StreetImpact = 0.f;
 	RestoreExplorerPose();
 	StreetHurtRecovery = .62f;
+	if (UHWAudioSubsystem* Audio = GetWorld()->GetSubsystem<UHWAudioSubsystem>()) { Audio->PlayStreetCue(EHWCue::HitPlayer, At); }
 	HWSpawnImpactFX(GetWorld(), At, FLinearColor(1.f, .25f, .1f), 55.f);
 	UE_LOG(LogHellwalkerRL, Log, TEXT("Street patrol: Maren took damage (%.0f health)."), StreetHealth);
 }
@@ -216,6 +223,10 @@ void AHWOpenWorldGameMode::TickStreetCombat(APawn& Pawn, float Dt)
 			if (Target != nullptr)
 			{
 				const bool bDefeated = Target->TakeSwordHit(bStreetHeavy ? 64.f : 38.f);
+				if (UHWAudioSubsystem* Audio = GetWorld()->GetSubsystem<UHWAudioSubsystem>())
+				{
+					Audio->PlayStreetCue(EHWCue::HitBoss, Target->GetActorLocation());
+				}
 				HWSpawnImpactFX(GetWorld(), Target->GetActorLocation(), FLinearColor(1.f, .62f, .2f), 72.f);
 				UE_LOG(LogHellwalkerRL, Log, TEXT("Street patrol: %s."), bDefeated ? TEXT("guard defeated") : TEXT("guard hit"));
 			}

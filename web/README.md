@@ -15,8 +15,9 @@ render.yaml             the Render Blueprint (repo root)
 Tools/ItchPush.bat      uploads the packaged game to itch.io with butler
 ```
 
-How it works: each copy of the game signs in to Firebase **anonymously** (invisible to the player: no window, no
-account), gets a random id and sends one record per duel. Anyone can view any profile (anonymous numbers and a made-up
+In the campaign preview, research sharing starts off. Enable it under **Settings → Gameplay**, then play a duel.
+When sharing is enabled, the game signs in to Firebase anonymously, gets a random ID and sends one record per
+eligible duel that starts after consent. Anyone can view a public profile (anonymous numbers and a made-up
 nickname). "Open my stats page" in the game's pause or title menu opens `#/me` linked to that copy of the game; only a
 linked browser can change the nickname, answer the survey or **reset** ("forget everything it learned about me" —
 deletes that player's fights and zeroes their totals; the nickname and survey stay). Until Firebase is set up the game
